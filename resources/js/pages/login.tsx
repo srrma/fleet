@@ -43,7 +43,9 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                         {setupRequired ? 'Create account' : 'Sign in'}
                     </h1>
                     {setupRequired ? (
-                        <p className="mt-1 text-[12px] text-muted-foreground">This account owns the hub.</p>
+                        <p className="mt-1 text-[12px] text-muted-foreground">
+                            This first account owns the whole fleet.
+                        </p>
                     ) : null}
 
                     <form onSubmit={submit} className="mt-4 space-y-3.5">

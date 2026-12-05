@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { statusLabel, countLabel } from '@/lib/format';
 import {
     Boxes,
     Bot,
@@ -141,11 +142,11 @@ export function AppsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/apps/${deleting.id}`);
-            toast.success(`Removed ${deleting.name}`);
+            toast.success(`Deleted ${deleting.name}`);
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove app');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete app.');
         } finally {
             setRemoving(false);
         }
@@ -177,7 +178,7 @@ export function AppsPage() {
                             setFormOpen(true);
                         }}
                     >
-                        <Plus className="size-3.5" /> New app
+                        <Plus className="size-3.5" /> Add app
                     </Button>
                 }
             />
@@ -196,7 +197,7 @@ export function AppsPage() {
                         body="Group services so you can start, stop and restart them together."
                         action={
                             <Button variant="primary" size="sm" onClick={() => setFormOpen(true)}>
-                                <Plus className="size-3.5" /> New app
+                                <Plus className="size-3.5" /> Add app
                             </Button>
                         }
                     />
@@ -223,13 +224,16 @@ export function AppsPage() {
                                 )}
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <h2 className="truncate text-[13px] font-semibold tracking-[-0.01em]">
+                                        <h2
+                                            className="truncate text-[13px] font-semibold tracking-[-0.01em]"
+                                            title={app.name}
+                                        >
                                             {app.name}
                                         </h2>
-                                        <StatusBadge tone={appTone(app.state)}>{app.state}</StatusBadge>
+                                        <StatusBadge tone={appTone(app.state)}>{statusLabel(app.state)}</StatusBadge>
                                     </div>
                                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
-                                        {app.description || `${app.services.length} services`}
+                                        {app.description || `${countLabel(app.services.length, 'service')}`}
                                     </p>
                                 </div>
                                 <DropdownMenu>
@@ -277,14 +281,17 @@ export function AppsPage() {
                                                           : 'bg-muted-foreground/40',
                                                 )}
                                             />
-                                            <span className="min-w-0 flex-1 truncate text-[11.5px]">
+                                            <span
+                                                className="min-w-0 flex-1 truncate text-[11.5px]"
+                                                title={service.label}
+                                            >
                                                 {service.label}
                                             </span>
                                             <span className="truncate text-[10px] text-muted-foreground">
                                                 {service.host_name}
                                             </span>
-                                            <span className="w-[52px] text-right text-[10px] capitalize text-muted-foreground">
-                                                {service.state}
+                                            <span className="w-[52px] text-right text-[10px] text-muted-foreground">
+                                                {statusLabel(service.state)}
                                             </span>
                                         </div>
                                     ))
@@ -329,7 +336,7 @@ export function AppsPage() {
                                     </Button>
                                 )}
                                 <span className="ml-auto hidden text-[10px] text-muted-foreground sm:inline">
-                                    {app.services.length} services
+                                    {countLabel(app.services.length, 'service')}
                                 </span>
                             </div>
                         </Card>
@@ -458,7 +465,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
         <Modal
             open
             onOpenChange={(open) => !open && onClose()}
-            title={app ? `Edit ${app.name}` : 'New app'}
+            title={app ? `Edit ${app.name}` : 'Add app'}
             description="Services start in order, top to bottom."
             wide
             footer={
@@ -466,7 +473,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                     <Button onClick={onClose}>Cancel</Button>
                     <Button variant="primary" form="app-form" type="submit" disabled={busy}>
                         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                        {app ? 'Save app' : 'Create app'}
+                        {app ? 'Save changes' : 'Add app'}
                     </Button>
                 </>
             }
@@ -544,7 +551,10 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                                                 onChange={() => toggle(service.id)}
                                                 className="size-3.5 accent-[var(--accent)]"
                                             />
-                                            <span className="min-w-0 flex-1 truncate text-[11.5px]">
+                                            <span
+                                                className="min-w-0 flex-1 truncate text-[11.5px]"
+                                                title={service.label}
+                                            >
                                                 {service.label}
                                             </span>
                                             <span className="truncate font-mono text-[9.5px] text-muted-foreground">

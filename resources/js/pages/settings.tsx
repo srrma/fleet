@@ -31,6 +31,7 @@ export function SettingsPage() {
     const { data, isError, error, refetch } = useQuery({
         queryKey: ['settings'],
         queryFn: () => api.get<SettingsData>('/api/settings'),
+        refetchInterval: 30000,
     });
 
     const savedRetention = data?.retention_days;
@@ -146,7 +147,7 @@ export function SettingsPage() {
                 <Card>
                     <CardHeader title="Collection" />
                     <div className="space-y-3.5 border-t border-border px-4 py-4">
-                        <Row label="Hub version" value={data?.version ?? '—'} mono />
+                        <Row label="Fleet version" value={data?.version ?? '—'} mono />
                         <Row label="SSH private key" value={data?.ssh_key ?? '—'} mono />
                         <Row label="Sample interval" value={data ? `${Math.round(data.sample_ms / 1000)}s` : '—'} />
                         <Row label="Hosts / monitors" value={data ? `${data.host_count} / ${data.check_count}` : '—'} />
@@ -207,7 +208,7 @@ export function SettingsPage() {
                             <div>
                                 <div className="text-[12px] font-medium">Signed in</div>
                                 <div className="text-[10.5px] text-muted-foreground">
-                                    Cookie session, HttpOnly, SameSite=Lax.
+                                    You stay signed in on this device. Sessions expire automatically.
                                 </div>
                             </div>
                         </div>
@@ -225,7 +226,9 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
     return (
         <div className="flex items-baseline justify-between gap-3 text-[11.5px]">
             <span className="text-muted-foreground">{label}</span>
-            <span className={mono ? 'truncate font-mono text-[10.5px]' : 'truncate'}>{value}</span>
+            <span className={mono ? 'truncate font-mono text-[10.5px]' : 'truncate'} title={value}>
+                {value}
+            </span>
         </div>
     );
 }

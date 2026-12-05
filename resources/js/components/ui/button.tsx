@@ -18,7 +18,7 @@ const buttonVariants = cva(
                 sm: 'h-8 px-2.5',
                 md: 'h-9 px-3.5',
                 lg: 'h-10 px-5',
-                icon: 'h-8 w-8',
+                icon: 'h-9 w-9',
             },
         },
         defaultVariants: { variant: 'outline', size: 'md' },

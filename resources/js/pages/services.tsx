@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { SegmentedControl } from '@/components/segmented-control';
 import { EyeOff, Loader2, MoreHorizontal, Pencil, Pin, Play, RotateCw, Search, Square, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Service } from '@/lib/api';
@@ -27,8 +28,7 @@ import {
     Switch,
     Textarea,
 } from '@/components/ui';
-import { stateTone } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { stateTone, statusLabel, countLabel } from '@/lib/format';
 
 const filters = [
     { id: 'all', label: 'All' },
@@ -146,6 +146,13 @@ export function ServicesPage() {
         </DropdownMenu>
     );
 
+    const clearFilters = () => {
+        setSearch('');
+        setFilter('all');
+        setHost('all');
+        setShowHidden(false);
+    };
+
     if (isError) {
         return (
             <div>
@@ -176,24 +183,9 @@ export function ServicesPage() {
             />
 
             <div className="mb-3 flex flex-wrap items-center gap-2">
-                <div className="flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
-                    {filters.map((f) => (
-                        <button
-                            key={f.id}
-                            onClick={() => setFilter(f.id)}
-                            className={cn(
-                                'rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors',
-                                filter === f.id
-                                    ? 'bg-card text-foreground shadow-sm'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
+                <SegmentedControl label="Filter by state" options={filters} value={filter} onChange={setFilter} />
                 <Select value={host} onValueChange={setHost}>
-                    <SelectTrigger className="h-8 w-[150px]" aria-label="Filter by host">
+                    <SelectTrigger className="h-9 w-[150px]" aria-label="Filter by host">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -215,7 +207,9 @@ export function ServicesPage() {
                         className="h-8 pl-8"
                     />
                 </div>
-                <span className="ml-auto text-[11px] text-muted-foreground">{services.length} services</span>
+                <span className="ml-auto text-[11px] text-muted-foreground">
+                    {countLabel(services.length, 'service')}
+                </span>
             </div>
 
             {isLoading ? (
@@ -228,6 +222,11 @@ export function ServicesPage() {
                         icon={<Wrench />}
                         title="No services match"
                         body="Try another filter, or collect the host again."
+                        action={
+                            <Button size="sm" variant="outline" onClick={clearFilters}>
+                                Clear filters
+                            </Button>
+                        }
                     />
                 </Card>
             ) : (
@@ -260,7 +259,9 @@ export function ServicesPage() {
                                                         ) : null}
                                                     </div>
                                                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                                                        <span className="truncate font-mono">{service.name}</span>
+                                                        <span className="truncate font-mono" title={service.name}>
+                                                            {service.name}
+                                                        </span>
                                                         <span className="text-muted-foreground">·</span>
                                                         <span className="shrink-0">{service.manager}</span>
                                                         {service.enabled === null ? null : (
@@ -274,7 +275,7 @@ export function ServicesPage() {
                                                     </div>
                                                 </div>
                                                 <StatusBadge tone={stateTone(service.state)}>
-                                                    {service.state}
+                                                    {statusLabel(service.state)}
                                                 </StatusBadge>
                                                 {serviceMenu(service)}
                                             </div>
@@ -297,7 +298,10 @@ export function ServicesPage() {
                                         >
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-1.5">
-                                                    <span className="truncate text-[12px] font-medium">
+                                                    <span
+                                                        className="truncate text-[12px] font-medium"
+                                                        title={service.label}
+                                                    >
                                                         {service.label}
                                                     </span>
                                                     {service.pinned ? <Pin className="size-2.5 text-accent" /> : null}
@@ -310,7 +314,9 @@ export function ServicesPage() {
                                                 </div>
                                             </div>
                                             <Badge tone="outline">{service.manager}</Badge>
-                                            <StatusBadge tone={stateTone(service.state)}>{service.state}</StatusBadge>
+                                            <StatusBadge tone={stateTone(service.state)}>
+                                                {statusLabel(service.state)}
+                                            </StatusBadge>
                                             <span className="text-[10.5px] text-muted-foreground">
                                                 {service.enabled === null ? '—' : service.enabled ? 'yes' : 'no'}
                                             </span>

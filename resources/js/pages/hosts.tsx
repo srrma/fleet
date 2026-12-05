@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QueryError } from '@/components/query-error';
+import { RelTime } from '@/components/rel-time';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -32,7 +33,7 @@ import {
 } from '@/components/ui';
 import { HostFormModal } from '@/components/host-form';
 import { Sparkline } from '@/components/charts';
-import { ago, uptime } from '@/lib/format';
+import { uptime, statusLabel, countLabel } from '@/lib/format';
 
 export function HostsPage() {
     const [params, setParams] = useSearchParams();
@@ -77,7 +78,7 @@ export function HostsPage() {
         setBusyId(host.id);
         try {
             await api.post(`/api/hosts/${host.id}/collect`);
-            toast.success(`${host.name} refreshed`);
+            toast.success(`${host.name} collected`);
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Collection failed');
@@ -104,11 +105,11 @@ export function HostsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/hosts/${deleting.id}`);
-            toast.success(`Removed ${deleting.name}`);
+            toast.success(`Deleted ${deleting.name}`);
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove host');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete host.');
         } finally {
             setRemoving(false);
         }
@@ -138,7 +139,7 @@ export function HostsPage() {
                             variant="ghost"
                             onClick={refresh}
                             disabled={isFetching}
-                            aria-label="Refresh hosts"
+                            aria-label="Reload hosts"
                         >
                             <RefreshCw className={isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
                         </Button>
@@ -168,7 +169,9 @@ export function HostsPage() {
                     />
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                    {search ? `${hosts.length} of ${data?.hosts.length ?? 0}` : `${hosts.length} hosts`}
+                    {search
+                        ? `${hosts.length} of ${countLabel(data?.hosts.length ?? 0, 'host')}`
+                        : `${countLabel(hosts.length, 'host')}`}
                 </span>
             </div>
 
@@ -187,6 +190,7 @@ export function HostsPage() {
 
                     {isLoading ? (
                         <div className="space-y-2 p-4">
+                            <div className="skeleton h-9 rounded-lg" />
                             {Array.from({ length: 3 }).map((_, i) => (
                                 <div key={i} className="skeleton h-12 rounded-lg" />
                             ))}
@@ -227,9 +231,11 @@ export function HostsPage() {
                                                           : 'idle'
                                                 }
                                             >
-                                                {host.status}
+                                                {statusLabel(host.status)}
                                             </StatusBadge>
-                                            <span className="truncate text-[13px] font-medium">{host.name}</span>
+                                            <span className="truncate text-[13px] font-medium" title={host.name}>
+                                                {host.name}
+                                            </span>
                                             <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
                                         </div>
                                         <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
@@ -238,11 +244,13 @@ export function HostsPage() {
                                         </div>
                                         <div className="tabular mt-2 flex items-center gap-4 text-[11px] text-muted-foreground">
                                             <span>CPU {host.sample ? `${Math.round(host.sample.cpu_pct)}%` : '—'}</span>
-                                            <span>Mem {host.sample ? `${Math.round(host.sample.mem_pct)}%` : '—'}</span>
+                                            <span>
+                                                Memory {host.sample ? `${Math.round(host.sample.mem_pct)}%` : '—'}
+                                            </span>
                                             <span>
                                                 Disk {host.sample ? `${Math.round(host.sample.disk_pct)}%` : '—'}
                                             </span>
-                                            <span className="ml-auto">{ago(host.last_ok_at)}</span>
+                                            <span className="ml-auto">{<RelTime ts={host.last_ok_at} />}</span>
                                         </div>
                                     </Link>
                                 ))}
@@ -263,7 +271,9 @@ export function HostsPage() {
                                     className="hidden cursor-pointer grid-cols-[minmax(180px,1.4fr)_110px_120px_100px_90px_90px_120px_36px] items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-muted/25 lg:grid"
                                 >
                                     <div className="min-w-0">
-                                        <div className="truncate text-[12.5px] font-medium">{host.name}</div>
+                                        <div className="truncate text-[12.5px] font-medium" title={host.name}>
+                                            {host.name}
+                                        </div>
                                         <div className="truncate font-mono text-[10px] text-muted-foreground">
                                             {host.username}@{host.address}
                                             {host.port !== 22 ? `:${host.port}` : ''}
@@ -272,7 +282,7 @@ export function HostsPage() {
                                     <StatusBadge
                                         tone={host.status === 'up' ? 'up' : host.status === 'down' ? 'down' : 'idle'}
                                     >
-                                        {host.status}
+                                        {statusLabel(host.status)}
                                     </StatusBadge>
                                     <div className="flex items-center gap-2">
                                         <span className="tabular w-8 text-[12px]">
@@ -295,7 +305,7 @@ export function HostsPage() {
                                         {host.sample ? host.sample.load1.toFixed(2) : '—'}
                                     </span>
                                     <div className="text-[10.5px] text-muted-foreground">
-                                        <div>{ago(host.last_ok_at)}</div>
+                                        <div>{<RelTime ts={host.last_ok_at} />}</div>
                                         <div className="text-[9.5px] text-muted-foreground">
                                             up {uptime(host.uptime_s)}
                                         </div>
@@ -332,7 +342,7 @@ export function HostsPage() {
                                                 </MenuItem>
                                                 <MenuSeparator />
                                                 <MenuItem danger onSelect={() => setDeleting(host)}>
-                                                    <Trash2 /> Remove
+                                                    <Trash2 /> Delete
                                                 </MenuItem>
                                             </MenuContent>
                                         </DropdownMenu>
@@ -357,14 +367,14 @@ export function HostsPage() {
             <Modal
                 open={!!deleting}
                 onOpenChange={(open) => !open && setDeleting(null)}
-                title={`Remove ${deleting?.name ?? 'host'}?`}
+                title={`Delete ${deleting?.name ?? 'host'}?`}
                 description="Its metrics and services are removed. The machine itself is untouched."
                 footer={
                     <>
                         <Button onClick={() => setDeleting(null)}>Cancel</Button>
                         <Button variant="danger" onClick={remove} disabled={removing}>
                             {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
-                            Remove host
+                            Delete host
                         </Button>
                     </>
                 }

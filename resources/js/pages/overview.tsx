@@ -2,7 +2,18 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
-import { Activity, ArrowRight, Boxes, Plus, Radar, RefreshCw, Server, Wrench } from 'lucide-react';
+import {
+    Activity,
+    ArrowRight,
+    Boxes,
+    CheckCircle2,
+    Plus,
+    Radar,
+    RefreshCw,
+    ScrollText,
+    Server,
+    Wrench,
+} from 'lucide-react';
 import { api, type Check, type Host, type Overview as OverviewData } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Button, Card, Empty, StatusDot, Badge } from '@/components/ui';
@@ -23,8 +34,10 @@ function HostCard({ host }: { host: Host }) {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <StatusDot tone={tone} pulse={host.status === 'up'} />
-                        <span className="truncate text-[13px] font-medium tracking-[-0.01em]">{host.name}</span>
+                        <StatusDot tone={tone} />
+                        <span className="truncate text-[13px] font-medium tracking-[-0.01em]" title={host.name}>
+                            {host.name}
+                        </span>
                         {host.tags.slice(0, 2).map((tag) => (
                             <Badge key={tag} tone="outline" className="hidden sm:inline-flex">
                                 {tag}
@@ -43,9 +56,9 @@ function HostCard({ host }: { host: Host }) {
                 <div>
                     <div className="flex items-baseline gap-1">
                         <span className="tabular text-[26px] font-semibold leading-none tracking-[-0.04em]">
-                            {sample ? Math.round(sample.cpu_pct) : '—'}
+                            {sample ? `${Math.round(sample.cpu_pct)}%` : '—'}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">% cpu</span>
+                        <span className="text-[11px] text-muted-foreground">CPU</span>
                     </div>
                     <div className="mt-1 text-[10.5px] text-muted-foreground">
                         load {sample ? sample.load1.toFixed(2) : '—'} · up {uptime(host.uptime_s)}
@@ -66,7 +79,10 @@ function HostCard({ host }: { host: Host }) {
             </div>
 
             {host.last_error ? (
-                <p className="mt-3 truncate rounded-md bg-danger-soft px-2 py-1 text-[10px] text-danger">
+                <p
+                    className="mt-3 truncate rounded-md bg-danger-soft px-2 py-1 text-[10px] text-danger-fg"
+                    title={host.last_error ?? undefined}
+                >
                     {host.last_error}
                 </p>
             ) : null}
@@ -80,14 +96,18 @@ function CheckRow({ check }: { check: Check }) {
         <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0">
             <StatusDot tone={tone} />
             <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-medium">{check.name}</div>
-                <div className="truncate font-mono text-[10px] text-muted-foreground">{check.target}</div>
+                <div className="truncate text-[12px] font-medium" title={check.name}>
+                    {check.name}
+                </div>
+                <div className="truncate font-mono text-[10px] text-muted-foreground" title={check.target}>
+                    {check.target}
+                </div>
             </div>
             <div className="hidden w-24 sm:block">
                 <UptimeBars samples={check.heartbeats ?? []} />
             </div>
             <div className="w-12 text-right tabular text-[10.5px] text-muted-foreground">
-                {check.last_ok === false ? 'down' : check.uptime === null ? '—' : `${check.uptime.toFixed(1)}%`}
+                {check.last_ok === false ? 'Down' : check.uptime === null ? '—' : `${check.uptime.toFixed(1)}%`}
             </div>
         </div>
     );
@@ -151,7 +171,7 @@ export function Overview() {
                     <>
                         <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isFetching}>
                             <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
-                            Refresh
+                            Reload
                         </Button>
                         <Button variant="primary" size="sm" onClick={() => navigate('/hosts?add=1')}>
                             <Plus className="size-3.5" />
@@ -183,7 +203,7 @@ export function Overview() {
                 <Stat
                     label="Monitors"
                     value={`${data.checks.up}/${data.checks.total}`}
-                    sub={monitorsDown > 0 ? `${monitorsDown} failing now` : 'all checks passing'}
+                    sub={monitorsDown > 0 ? `${monitorsDown} failing now` : 'all monitors passing'}
                     icon={<Radar />}
                     tone={monitorsDown > 0 ? 'danger' : 'default'}
                 />
@@ -256,7 +276,7 @@ export function Overview() {
                                     body="Watch an HTTP endpoint, TCP port or certificate."
                                     action={
                                         <Button variant="primary" size="sm" onClick={() => navigate('/monitors?add=1')}>
-                                            <Plus className="size-3.5" /> New monitor
+                                            <Plus className="size-3.5" /> Add monitor
                                         </Button>
                                     }
                                 />
@@ -282,12 +302,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {openIncidents.length === 0 ? (
-                                <div className="flex items-center gap-2.5 px-4 py-5 text-[12px] text-muted-foreground">
-                                    <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent">
-                                        <StatusDot tone="up" />
-                                    </span>
-                                    No open incidents.
-                                </div>
+                                <Empty
+                                    icon={<CheckCircle2 />}
+                                    title="No open incidents"
+                                    body="Nothing needs attention."
+                                />
                             ) : (
                                 openIncidents.slice(0, 4).map((incident) => (
                                     <Link
@@ -326,9 +345,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {data.apps.length === 0 ? (
-                                <div className="px-4 py-4 text-[11.5px] leading-relaxed text-muted-foreground">
-                                    Group services into an app to start and stop them together.
-                                </div>
+                                <Empty
+                                    icon={<Boxes />}
+                                    title="No apps yet"
+                                    body="Group services into an app to start and stop them together."
+                                />
                             ) : (
                                 data.apps.slice(0, 5).map((app) => (
                                     <div
@@ -336,7 +357,9 @@ export function Overview() {
                                         className="flex items-center gap-2.5 border-b border-border/60 px-4 py-2.5 last:border-0"
                                     >
                                         <Boxes className="size-3.5 text-muted-foreground" />
-                                        <span className="min-w-0 flex-1 truncate text-[12px]">{app.name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-[12px]" title={app.name}>
+                                            {app.name}
+                                        </span>
                                         <ArrowRight className="size-3 text-muted-foreground/30" />
                                     </div>
                                 ))
@@ -358,9 +381,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {data.activity.length === 0 ? (
-                                <div className="px-4 py-4 text-[11.5px] text-muted-foreground">
-                                    No recorded actions yet.
-                                </div>
+                                <Empty
+                                    icon={<ScrollText />}
+                                    title="No activity yet"
+                                    body="Actions you take will show up here."
+                                />
                             ) : (
                                 data.activity.slice(0, 6).map((entry) => (
                                     <div key={entry.id} className="border-b border-border/60 px-4 py-2 last:border-0">

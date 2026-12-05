@@ -4,7 +4,7 @@ import { ScrollText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Card, Empty } from '@/components/ui';
-import { ago, clock } from '@/lib/format';
+import { RelTime } from '@/components/rel-time';
 
 type Entry = {
     id: number;
@@ -62,19 +62,28 @@ export function ActivityPage() {
                                 className="grid grid-cols-[130px_110px_150px_minmax(160px,1fr)_minmax(160px,1.2fr)_110px] items-center gap-3 border-b border-border/60 px-4 py-2 last:border-0 hover:bg-muted/15"
                             >
                                 <div className="text-[10.5px] text-muted-foreground">
-                                    <div>{clock(entry.ts)}</div>
-                                    <div className="text-[9.5px] text-muted-foreground">{ago(entry.ts)}</div>
+                                    <RelTime ts={entry.ts} className="tabular" />
                                 </div>
-                                <span className="truncate text-[11.5px]">{entry.user}</span>
-                                <span className="truncate font-mono text-[10.5px] text-muted-foreground">
+                                <span className="truncate text-[11.5px]" title={entry.user}>
+                                    {entry.user}
+                                </span>
+                                <span
+                                    className="truncate font-mono text-[10.5px] text-muted-foreground"
+                                    title={entry.action}
+                                >
                                     {entry.action}
                                 </span>
-                                <span className="truncate text-[11.5px]">{entry.target || '—'}</span>
-                                <span className="truncate text-[10.5px] text-muted-foreground">
+                                <span className="truncate text-[11.5px]" title={entry.target || undefined}>
+                                    {entry.target || '—'}
+                                </span>
+                                <span
+                                    className="truncate text-[10.5px] text-muted-foreground"
+                                    title={entry.detail || undefined}
+                                >
                                     {entry.detail || '—'}
                                 </span>
                                 <span className="truncate font-mono text-[9.5px] text-muted-foreground">
-                                    {entry.ip ?? '—'}
+                                    {entry.ip || '—'}
                                 </span>
                             </div>
                         ))}

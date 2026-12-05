@@ -91,6 +91,7 @@ export function AlertsPage() {
     } = useQuery({
         queryKey: ['channels'],
         queryFn: () => api.get<{ channels: Channel[] }>('/api/alerts/channels'),
+        refetchInterval: 30000,
     });
     const {
         data: rulesData,
@@ -101,6 +102,7 @@ export function AlertsPage() {
     } = useQuery({
         queryKey: ['rules'],
         queryFn: () => api.get<{ rules: Rule[] }>('/api/alerts/rules'),
+        refetchInterval: 30000,
     });
     const {
         data: eventsData,
@@ -111,6 +113,7 @@ export function AlertsPage() {
     } = useQuery({
         queryKey: ['alert-events'],
         queryFn: () => api.get<{ events: AlertEvent[] }>('/api/alerts/events?limit=25'),
+        refetchInterval: 30000,
     });
 
     const refresh = () => {
@@ -139,11 +142,11 @@ export function AlertsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/alerts/channels/${deletingChannel.id}`);
-            toast.success('Channel removed');
+            toast.success('Channel deleted');
             setDeletingChannel(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
         } finally {
             setRemoving(false);
         }
@@ -163,11 +166,11 @@ export function AlertsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/alerts/rules/${deletingRule.id}`);
-            toast.success('Rule removed');
+            toast.success('Rule deleted');
             setDeletingRule(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
         } finally {
             setRemoving(false);
         }
@@ -261,7 +264,9 @@ export function AlertsPage() {
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5">
-                                        <span className="truncate text-[12px] font-medium">{channel.name}</span>
+                                        <span className="truncate text-[12px] font-medium" title={channel.name}>
+                                            {channel.name}
+                                        </span>
                                         <Badge tone="outline">{channel.kind}</Badge>
                                     </div>
                                     <div className="mt-0.5 truncate font-mono text-[9.5px] text-muted-foreground">
@@ -295,7 +300,7 @@ export function AlertsPage() {
                             </div>
                             <div className="mt-3 flex items-center justify-between">
                                 <Badge tone={channel.enabled ? 'up' : 'idle'}>
-                                    {channel.enabled ? 'enabled' : 'disabled'}
+                                    {channel.enabled ? 'Enabled' : 'Disabled'}
                                 </Badge>
                                 <Button
                                     size="sm"
@@ -343,7 +348,9 @@ export function AlertsPage() {
                                 key={rule.id}
                                 className="grid grid-cols-[minmax(180px,1.4fr)_90px_140px_100px_60px_36px] items-center gap-3 border-b border-border/60 px-4 py-2 last:border-0"
                             >
-                                <span className="truncate text-[12px]">{rule.name}</span>
+                                <span className="truncate text-[12px]" title={rule.name}>
+                                    {rule.name}
+                                </span>
                                 <span className="font-mono text-[10.5px] text-muted-foreground">{rule.metric}</span>
                                 <span className="tabular text-[11.5px]">
                                     {rule.op} {rule.threshold}%
@@ -381,7 +388,11 @@ export function AlertsPage() {
             </div>
             <Card className="overflow-hidden">
                 {events.length === 0 ? (
-                    <div className="px-4 py-4 text-[11.5px] text-muted-foreground">Nothing sent yet.</div>
+                    <Empty
+                        icon={<Send />}
+                        title="Nothing sent yet"
+                        body="Test deliveries and incident alerts appear here."
+                    />
                 ) : (
                     events.map((event) => (
                         <div
@@ -391,7 +402,9 @@ export function AlertsPage() {
                             <span className={event.ok ? 'text-accent' : 'text-danger'}>
                                 {event.ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
                             </span>
-                            <span className="min-w-0 flex-1 truncate">{event.message}</span>
+                            <span className="min-w-0 flex-1 truncate" title={event.message}>
+                                {event.message}
+                            </span>
                             <span className="hidden text-[10px] text-muted-foreground sm:inline">{event.subject}</span>
                             <span className="text-[10px] text-muted-foreground">{ago(event.ts)}</span>
                         </div>
@@ -423,14 +436,14 @@ export function AlertsPage() {
             <Modal
                 open={!!deletingChannel}
                 onOpenChange={(open) => !open && setDeletingChannel(null)}
-                title={`Remove ${deletingChannel?.name ?? 'channel'}?`}
+                title={`Delete ${deletingChannel?.name ?? 'channel'}?`}
                 description="Incidents stop being delivered here."
                 footer={
                     <>
                         <Button onClick={() => setDeletingChannel(null)}>Cancel</Button>
                         <Button variant="danger" onClick={removeChannel} disabled={removing}>
                             {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
-                            Remove
+                            Delete
                         </Button>
                     </>
                 }
@@ -512,7 +525,8 @@ function ChannelModal({
                 <>
                     <Button onClick={onClose}>Cancel</Button>
                     <Button variant="primary" form="channel-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null} Save
+                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}{' '}
+                        {channel ? 'Save changes' : 'Add channel'}
                     </Button>
                 </>
             }

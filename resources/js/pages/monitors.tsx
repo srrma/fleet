@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { RelTime } from '@/components/rel-time';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Check, type Host } from '@/lib/api';
@@ -28,7 +29,7 @@ import {
     Switch,
 } from '@/components/ui';
 import { UptimeBars } from '@/components/charts';
-import { ago } from '@/lib/format';
+import { msLabel } from '@/lib/format';
 
 const typeTone: Record<string, 'accent' | 'outline' | 'warn' | 'idle'> = {
     http: 'accent',
@@ -75,11 +76,11 @@ export function MonitorsPage() {
             const result = await api.post<{ ok: boolean; latencyMs: number | null; detail: string }>(
                 `/api/checks/${check.id}/run`,
             );
-            if (result.ok) toast.success(`${check.name} · ${result.latencyMs ?? '?'}ms`, { id: toastId });
+            if (result.ok) toast.success(`${check.name} · ${msLabel(result.latencyMs)}`, { id: toastId });
             else toast.error(`${check.name} · ${result.detail}`, { id: toastId });
             setTimeout(refresh, 500);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Check failed', { id: toastId });
+            toast.error(err instanceof ApiError ? err.message : 'Monitor failed', { id: toastId });
         } finally {
             setBusyId(null);
         }
@@ -99,11 +100,11 @@ export function MonitorsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/checks/${deleting.id}`);
-            toast.success(`Removed ${deleting.name}`);
+            toast.success(`Deleted ${deleting.name}`);
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove monitor');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete monitor.');
         } finally {
             setRemoving(false);
         }
@@ -137,7 +138,7 @@ export function MonitorsPage() {
                             setFormOpen(true);
                         }}
                     >
-                        <Plus className="size-3.5" /> New monitor
+                        <Plus className="size-3.5" /> Add monitor
                     </Button>
                 }
             />
@@ -156,7 +157,7 @@ export function MonitorsPage() {
                         body="Check HTTP endpoints, TCP ports, DNS records or certificate expiry."
                         action={
                             <Button variant="primary" size="sm" onClick={() => setFormOpen(true)}>
-                                <Plus className="size-3.5" /> New monitor
+                                <Plus className="size-3.5" /> Add monitor
                             </Button>
                         }
                     />
@@ -168,7 +169,9 @@ export function MonitorsPage() {
                             <div className="flex items-start gap-2.5">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <span className="truncate text-[12.5px] font-medium">{check.name}</span>
+                                        <span className="truncate text-[12.5px] font-medium" title={check.name}>
+                                            {check.name}
+                                        </span>
                                         <Badge tone={typeTone[check.type]}>{check.type}</Badge>
                                         {check.enabled ? (
                                             <StatusBadge
@@ -181,16 +184,19 @@ export function MonitorsPage() {
                                                 }
                                             >
                                                 {check.last_ok === true
-                                                    ? 'up'
+                                                    ? 'Up'
                                                     : check.last_ok === false
-                                                      ? 'down'
-                                                      : 'pending'}
+                                                      ? 'Down'
+                                                      : 'Pending'}
                                             </StatusBadge>
                                         ) : (
-                                            <Badge tone="outline">paused</Badge>
+                                            <Badge tone="outline">Paused</Badge>
                                         )}
                                     </div>
-                                    <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                                    <div
+                                        className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground"
+                                        title={check.target}
+                                    >
                                         {check.target}
                                     </div>
                                 </div>
@@ -244,10 +250,9 @@ export function MonitorsPage() {
 
                             <div className="mt-3 flex items-center justify-between border-t border-border pt-2 text-[10px] text-muted-foreground">
                                 <span>
-                                    {check.last_latency_ms !== null ? `${check.last_latency_ms} ms` : '—'} · every{' '}
-                                    {check.interval_s}s
+                                    {msLabel(check.last_latency_ms)} · every {check.interval_s}s
                                 </span>
-                                <span>{check.last_run_at ? ago(check.last_run_at) : 'never run'}</span>
+                                <span>{check.last_run_at ? <RelTime ts={check.last_run_at} /> : 'never run'}</span>
                             </div>
                             {check.last_ok === false && check.last_detail ? (
                                 <p className="mt-2 line-clamp-2 rounded-md bg-danger-soft px-2 py-1 text-[10px] leading-relaxed text-danger">
@@ -274,7 +279,7 @@ export function MonitorsPage() {
                 open={!!deleting}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 title={`Delete ${deleting?.name ?? 'monitor'}?`}
-                description="Past checks are kept until retention clears them."
+                description="Past results are kept until retention clears them."
                 footer={
                     <>
                         <Button onClick={() => setDeleting(null)}>Cancel</Button>
@@ -344,7 +349,7 @@ function CheckFormModal({
             toast.success(check ? 'Monitor updated' : 'Monitor created');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save monitor');
+            setError(err instanceof ApiError ? err.message : 'Could not save monitor.');
         } finally {
             setBusy(false);
         }
@@ -354,7 +359,7 @@ function CheckFormModal({
         <Modal
             open
             onOpenChange={(open) => !open && onClose()}
-            title={check ? `Edit ${check.name}` : 'New monitor'}
+            title={check ? `Edit ${check.name}` : 'Add monitor'}
 
             wide
             footer={
@@ -362,7 +367,7 @@ function CheckFormModal({
                     <Button onClick={onClose}>Cancel</Button>
                     <Button variant="primary" form="check-form" type="submit" disabled={busy}>
                         {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                        {check ? 'Save monitor' : 'Create monitor'}
+                        {check ? 'Save changes' : 'Add monitor'}
                     </Button>
                 </>
             }
@@ -490,7 +495,7 @@ function CheckFormModal({
                 <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                     <div>
                         <div className="text-[12px] font-medium">Enabled</div>
-                        <div className="text-[10.5px] text-muted-foreground">Paused checks keep their history.</div>
+                        <div className="text-[10.5px] text-muted-foreground">Paused monitors keep their history.</div>
                     </div>
                     <Switch
                         aria-label="Enabled"

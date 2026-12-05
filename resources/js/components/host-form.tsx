@@ -125,7 +125,10 @@ export function HostFormModal({
                     <Field label="Port">
                         <Input value={draft.port} onChange={set('port')} type="number" min={1} max={65535} required />
                     </Field>
-                    <Field label="Private key" hint={host ? 'Blank keeps the global key.' : 'Blank uses the hub key.'}>
+                    <Field
+                        label="Private key"
+                        hint={host ? 'Blank keeps the global key.' : 'Blank uses the fleet SSH key.'}
+                    >
                         <Input value={draft.key_path} onChange={set('key_path')} placeholder="~/.ssh/id_ed25519" />
                     </Field>
                 </div>

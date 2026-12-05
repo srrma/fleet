@@ -1,43 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-    Activity,
-    Bell,
-    Boxes,
-    ChevronsUpDown,
-    Command,
-    LayoutDashboard,
-    LogOut,
-    Menu,
-    Moon,
-    Radar,
-    ScrollText,
-    Search,
-    Server,
-    Settings,
-    Sun,
-    Wrench,
-    X,
-} from 'lucide-react';
+import { ChevronsUpDown, Command, LogOut, Menu, Moon, Search, Settings, Sun, X } from 'lucide-react';
 import { api, type Incident, type Overview } from '@/lib/api';
+import { countLabel } from '@/lib/format';
+import { NAV_ITEMS } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useTheme } from './theme';
 import { useLive } from '@/lib/live';
 import { Button, DropdownMenu, MenuContent, MenuItem, MenuSeparator, StatusDot, TooltipProvider, Tip } from './ui';
 import { CommandPalette } from './command';
-
-const nav = [
-    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/hosts', label: 'Hosts', icon: Server },
-    { to: '/services', label: 'Services', icon: Wrench },
-    { to: '/apps', label: 'Apps', icon: Boxes },
-    { to: '/monitors', label: 'Monitors', icon: Radar },
-    { to: '/incidents', label: 'Incidents', icon: Activity },
-    { to: '/alerts', label: 'Alerts', icon: Bell },
-    { to: '/activity', label: 'Activity', icon: ScrollText },
-    { to: '/settings', label: 'Settings', icon: Settings },
-];
 
 export function PageHeader({
     title,
@@ -78,7 +50,7 @@ export function Shell({
     const location = useLocation();
     const navigate = useNavigate();
 
-    useLive();
+    const connected = useLive();
 
     const { data: incidents } = useQuery({
         queryKey: ['incidents', 'open'],
@@ -89,7 +61,7 @@ export function Shell({
     const { data: overview } = useQuery({
         queryKey: ['overview'],
         queryFn: () => api.get<Overview>('/api/overview'),
-        refetchInterval: 30000,
+        refetchInterval: 15000,
     });
 
     useEffect(() => {
@@ -139,7 +111,7 @@ export function Shell({
     }, [mobileOpen]);
 
     useEffect(() => {
-        const active = nav.find((item) =>
+        const active = NAV_ITEMS.find((item) =>
             item.end
                 ? location.pathname === item.to
                 : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
@@ -171,7 +143,7 @@ export function Shell({
                 <div className="text-[13px] font-semibold tracking-[-0.01em]">Fleet</div>
                 <button
                     onClick={closeMobile}
-                    className="ml-auto rounded-md p-1 text-muted-foreground md:hidden"
+                    className="ml-auto grid size-9 place-items-center rounded-md text-muted-foreground md:hidden"
                     aria-label="Close navigation"
                 >
                     <X className="size-4" />
@@ -181,7 +153,7 @@ export function Shell({
             <div className="px-2.5 pb-3">
                 <button
                     onClick={() => setPaletteOpen(true)}
-                    className="flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted"
+                    className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted"
                 >
                     <Search className="size-3.5" />
                     <span className="flex-1 text-left">Search</span>
@@ -192,7 +164,7 @@ export function Shell({
             </div>
 
             <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-4">
-                {nav.map((item) => {
+                {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const isActive = item.end
                         ? location.pathname === item.to
@@ -204,7 +176,7 @@ export function Shell({
                                 to={item.to}
                                 end={item.end}
                                 className={cn(
-                                    'group flex h-8 items-center gap-2.5 rounded-lg px-2 text-[12.5px] transition-colors',
+                                    'group flex h-9 items-center gap-2.5 rounded-lg px-2 text-[12.5px] transition-colors',
                                     isActive
                                         ? 'bg-muted text-foreground'
                                         : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -227,15 +199,27 @@ export function Shell({
 
             <div className="border-t border-border p-2.5">
                 <div className="mb-2 flex items-center gap-2 rounded-lg bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
-                    <StatusDot tone={hostsDown > 0 ? 'down' : 'up'} pulse={hostsDown === 0} />
-                    {hostsDown > 0 ? `${hostsDown} of ${hosts} hosts down` : hosts ? `${hosts} hosts up` : 'No hosts'}
+                    <StatusDot
+                        tone={hostsDown > 0 ? 'down' : connected ? 'up' : 'idle'}
+                        pulse={connected && hostsDown === 0}
+                    />
+                    {!connected
+                        ? 'Reconnecting…'
+                        : hostsDown > 0
+                          ? `${hostsDown} of ${countLabel(hosts, 'host')} down`
+                          : hosts
+                            ? `${countLabel(hosts, 'host')} up`
+                            : 'No hosts'}
                 </div>
                 <DropdownMenu>
                     <button className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-muted">
                         <span className="grid size-6 place-items-center rounded-md bg-accent-soft text-[11px] font-semibold text-accent">
                             {user.username.slice(0, 1).toUpperCase()}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium">
+                        <span
+                            className="min-w-0 flex-1 truncate text-left text-[12px] font-medium"
+                            title={user.username}
+                        >
                             {user.username}
                         </span>
                         <ChevronsUpDown className="size-3.5 text-muted-foreground" />
@@ -275,7 +259,7 @@ export function Shell({
                         <button
                             ref={mobileTriggerRef}
                             onClick={() => setMobileOpen(true)}
-                            className="rounded-md p-1.5 text-muted-foreground md:hidden"
+                            className="grid size-9 place-items-center rounded-md text-muted-foreground md:hidden"
                             aria-label="Open navigation"
                             aria-expanded={mobileOpen}
                             aria-controls="mobile-nav"
@@ -284,8 +268,8 @@ export function Shell({
                         </button>
                         <div className="ml-auto flex items-center gap-1.5">
                             <span className="mr-1 hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
-                                <StatusDot tone="up" pulse />
-                                Live
+                                <StatusDot tone={connected ? 'up' : 'idle'} pulse={connected} />
+                                {connected ? 'Live' : 'Offline'}
                             </span>
                             <Tip label={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
                                 <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
