@@ -24,9 +24,9 @@ type cpuCounters struct {
 	idle  int64
 }
 
-// Engine runs the fleet-hub background loops: periodic host collection now,
-// due checks and alerting in later phases. A single Tick calls RunDue every
-// second and the engine itself decides what is due from its settings.
+// Engine runs the fleet-hub background loops: periodic host collection and
+// due checks. A single Tick calls RunDue every second and the engine itself
+// decides what is due from its settings.
 type Engine struct {
 	pool           *collector.Pool
 	hub            *events.Hub
@@ -37,6 +37,7 @@ type Engine struct {
 	checking       atomic.Bool
 	mu             sync.Mutex
 	prevCPU        map[int64]cpuCounters
+	failStreak     map[int64]int
 	lastCollect    time.Time
 	lastCheck      time.Time
 	lastPrune      time.Time
@@ -50,6 +51,7 @@ func New(pool *collector.Pool, hub *events.Hub, sampleInterval, checkTick time.D
 		checkTick:      checkTick,
 		retentionDays:  retentionDays,
 		prevCPU:        map[int64]cpuCounters{},
+		failStreak:     map[int64]int{},
 	}
 }
 
@@ -66,6 +68,10 @@ func (e *Engine) RunDue(ctx context.Context) error {
 	if collectDue {
 		e.lastCollect = now
 	}
+	checkDue := e.lastCheck.IsZero() || !now.Before(e.lastCheck.Add(e.checkTick))
+	if checkDue {
+		e.lastCheck = now
+	}
 	pruneDue := e.lastPrune.IsZero() || now.Sub(e.lastPrune) >= time.Hour
 	if pruneDue {
 		e.lastPrune = now
@@ -74,6 +80,11 @@ func (e *Engine) RunDue(ctx context.Context) error {
 
 	if collectDue {
 		if err := e.CollectAll(ctx); err != nil {
+			return err
+		}
+	}
+	if checkDue {
+		if err := e.RunDueChecks(ctx); err != nil {
 			return err
 		}
 	}
@@ -221,7 +232,7 @@ func (e *Engine) Prune(ctx context.Context) error {
 	}
 	cutoff := date.Now(ctx).AddDate(0, 0, -days).Unix()
 
-	for _, table := range []string{"host_samples", "service_samples"} {
+	for _, table := range []string{"host_samples", "service_samples", "check_samples"} {
 		if _, err := db.Table(table).WhereLt("ts", cutoff).Delete(ctx); err != nil {
 			return err
 		}
