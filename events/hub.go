@@ -5,7 +5,7 @@ import (
 	"sync"
 )
 
-// Event is one broadcast to SSE subscribers: the fleet-hub event type plus
+// Event is one broadcast to SSE subscribers: the event type plus
 // its JSON payload, framed by the SSE handler.
 type Event struct {
 	Type string          `json:"type"`

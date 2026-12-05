@@ -23,7 +23,7 @@ import (
 const userAgent = "fleet/0.1.0"
 
 // Result is one check execution. LatencyMS is nil when no timing exists
-// (for example a request that never connected), matching fleet-hub.
+// (for example a request that never connected).
 type Result struct {
 	OK        bool
 	LatencyMS *float64

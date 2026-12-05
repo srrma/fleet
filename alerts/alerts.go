@@ -21,8 +21,8 @@ type SendResult struct {
 	Error string `json:"error,omitempty"`
 }
 
-// Send delivers one alert to one channel. Channel kinds and payload shapes
-// match fleet-hub: discord, slack, ntfy, telegram, and a generic webhook.
+// Send delivers one alert to one channel: discord, slack, ntfy,
+// telegram, and a generic webhook.
 func Send(ctx context.Context, channel models.AlertChannel, title, message string) SendResult {
 	var cfg map[string]any
 	if err := json.Unmarshal([]byte(channel.Config), &cfg); err != nil {

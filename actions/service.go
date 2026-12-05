@@ -23,8 +23,8 @@ type ServiceActionResult struct {
 
 var safeServiceName = regexp.MustCompile(`^[A-Za-z0-9@:_.\-]+$`)
 
-// ActOnService runs a start/stop/restart for one service over SSH, as
-// fleet-hub did: sudo systemctl for systemd units, supervisorctl otherwise.
+// ActOnService runs a start/stop/restart for one service over SSH:
+// sudo systemctl for systemd units, supervisorctl otherwise.
 func ActOnService(ctx context.Context, pool *collector.Pool, service models.Service, action string) (ServiceActionResult, error) {
 	if !safeServiceName.MatchString(service.Name) {
 		return ServiceActionResult{}, errors.New("unsafe service name")

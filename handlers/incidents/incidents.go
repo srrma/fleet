@@ -59,7 +59,7 @@ func findIncident(ctx context.Context, id int64) (models.Incident, bool, error) 
 }
 
 // Resolve marks an incident resolved manually. Unlike engine resolution it
-// fires no recovery alert, matching fleet-hub.
+// fires no recovery alert.
 func Resolve(r *web.Request) *web.Response {
 	id, err := r.PathInt("id")
 	if err != nil {

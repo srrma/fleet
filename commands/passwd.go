@@ -75,7 +75,7 @@ func (p *Passwd) Run(ctx context.Context, c *console.Console) error {
 }
 
 // readPassword uses the hidden console prompt on a terminal and falls back
-// to one stdin line when piped, which is how fleet-hub was provisioned...
+// to one stdin line when piped, as provisioning scripts do...
 func readPassword(ctx context.Context, c *console.Console, username string) (string, error) {
 	if c.Input != nil {
 		return c.Secret(ctx, "Password for "+username)

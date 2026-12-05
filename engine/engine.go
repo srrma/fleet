@@ -24,7 +24,7 @@ type cpuCounters struct {
 	idle  int64
 }
 
-// Engine runs the fleet-hub background loops: periodic host collection and
+// Engine runs the background loops: periodic host collection and
 // due checks. A single Tick calls RunDue every second and the engine itself
 // decides what is due from its settings.
 type Engine struct {
@@ -114,7 +114,7 @@ func (e *Engine) CollectAll(ctx context.Context) error {
 		return err
 	}
 
-	// Sequential, like fleet-hub: SSH collection is quick on a small fleet
+	// Sequential: SSH collection is quick on a small fleet
 	// and one writer at a time keeps SQLite lock-free...
 	for _, host := range hosts {
 		e.CollectHost(ctx, host)

@@ -6,15 +6,15 @@
 service control, uptime monitors, incidents and alerts. No agent to install,
 no database server to run.**
 
-[![Release](https://img.shields.io/github/v/release/srrma/fleet)](https://github.com/srrma/fleet/releases)
-[![License](https://img.shields.io/github/license/srrma/fleet)](https://github.com/srrma/fleet/blob/main/LICENSE)
+[![Release](https://img.shields.io/badge/release-v0.1.0-2ea44f)](https://github.com/srrma/fleet/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/srrma/fleet/blob/main/LICENSE)
 ![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white)
 ![Laravel for Go](https://img.shields.io/badge/Laravel%20for%20Go-v0.2.0-FF2D20)
 
 </div>
 
-Fleet is a self-hosted monitoring dashboard rebuilt in [Laravel for Go](https://github.com/laravel/go)
-from the original `fleet-hub`. It combines the two things that matter most
+Fleet is a self-hosted monitoring dashboard built with [Laravel for Go](https://github.com/laravel/go).
+It combines the two things that matter most
 from Beszel (host metrics history) and Uptime Kuma (monitors and alerts) —
 and collects host data over SSH instead of a per-host agent, so anything you
 can SSH into can be monitored and controlled.

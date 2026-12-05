@@ -9,7 +9,7 @@ import (
 	"app/models"
 )
 
-// Record appends one entry to the audit log fleet-hub keeps for sign-in,
+// Record appends one entry to the audit log kept for sign-in,
 // settings, and destructive actions.
 func Record(ctx context.Context, user, action, target, detail, ip string) error {
 	entry := models.Audit{

@@ -79,6 +79,6 @@ Rules fire when a host metric crosses a limit: metrics `cpu_pct`,
 `🟠 <host> <Metric> <value>%` plus the value, threshold, dashboard link
 (if configured) and a suggested action.
 
-Known behavior (fleet-hub parity): rules have a `channel_ids` field,
+Known behavior: rules have a `channel_ids` field,
 but delivery currently goes to **all enabled channels** — the field is
 stored for future per-rule targeting.

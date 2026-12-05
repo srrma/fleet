@@ -29,7 +29,7 @@ type Services struct {
 	Engine *engine.Engine
 }
 
-// FleetSettings holds fleet-hub's deployment settings that have no framework
+// FleetSettings holds deployment settings that have no framework
 // equivalent. Framework settings (server host/port, database, session) stay
 // in config.Config and are set through .env variables.
 type FleetSettings struct {
@@ -80,7 +80,7 @@ type seedHost struct {
 }
 
 // seedHostsFromEnv inserts SEED_HOSTS rows on startup when the hosts table
-// exists and is still empty, matching fleet-hub's deployment seeding...
+// exists and is still empty, for first-boot container provisioning...
 func seedHostsFromEnv(app *laravel.App, raw string) {
 	var hosts []seedHost
 	if err := json.Unmarshal([]byte(raw), &hosts); err != nil {

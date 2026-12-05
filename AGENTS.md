@@ -1,6 +1,6 @@
 # Laravel for Go Application
 
-This is a full-stack Laravel for Go application: a JSON API (`routes/api.go`, cookie session auth, SSE live events) plus a React + TypeScript + Tailwind single-page app (`resources/js/`) served as one shell from `handlers/spa`. There is no Inertia here by design — the API contract is fleet-hub's.
+This is a full-stack Laravel for Go application: a JSON API (`routes/api.go`, cookie session auth, SSE live events) plus a React + TypeScript + Tailwind single-page app (`resources/js/`) served as one shell from `handlers/spa`. There is no Inertia here by design — the frontend talks to a plain JSON API with cookie sessions.
 
 ## Project Layout
 

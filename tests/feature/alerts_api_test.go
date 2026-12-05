@@ -60,7 +60,7 @@ func TestAlertChannelsAPI(t *testing.T) {
 		AssertJSON(map[string]any{"ok": true})
 	client.AssertDatabaseMissing("alert_channels", db.Values{"id": channel.ID})
 
-	// fleet-hub deletes are idempotent: missing id still ok.
+	// deletes are idempotent: missing id still ok.
 	client.ActingAs(&user).DeleteJSON("/api/alerts/channels/999999").
 		AssertOK().
 		AssertJSON(map[string]any{"ok": true})

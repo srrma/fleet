@@ -1,5 +1,5 @@
 #!/bin/bash
-# fleet-hub remote collector. Read-only. Emits tab-separated lines.
+# Fleet remote collector. Read-only. Emits tab-separated lines.
 export LC_ALL=C
 set +e
 

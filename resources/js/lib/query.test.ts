@@ -8,7 +8,7 @@ describe('queryKeys', () => {
         expect(queryKeys.alertEvents).toEqual(['alert-events']);
     });
 
-    it('stringifies host ids like the original literals', () => {
+    it('stringifies host ids', () => {
         expect(queryKeys.host(7)).toEqual(['host', '7']);
         expect(queryKeys.host(0)).toEqual(['host', '0']);
     });

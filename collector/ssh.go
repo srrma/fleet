@@ -228,7 +228,7 @@ func (p *Pool) dial(ctx context.Context, host Endpoint) (*ssh.Client, error) {
 	config := &ssh.ClientConfig{
 		User: host.Username,
 		Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		// fleet-hub never verified host keys (tailnet/hosts are operator-known); keep parity...
+		// Host keys are not verified (hosts are operator-known, e.g. over a tailnet)...
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         12 * time.Second,
 	}

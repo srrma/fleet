@@ -14,7 +14,7 @@ import (
 	"app/models"
 )
 
-// failThreshold is fleet-hub's flap damping: only consecutive failures at
+// failThreshold is the flap damping: only consecutive failures at
 // or past this count open an incident.
 const failThreshold = 3
 

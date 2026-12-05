@@ -68,7 +68,7 @@ func enabledOf(state string) *bool {
 	}
 }
 
-// Ported verbatim from fleet-hub's plumbing filter...
+// Plumbing units are hidden by default...
 var plumbingPattern = regexp.MustCompile(`^(systemd-|dbus|getty@|serial-getty@|user@|cron\.service$|rsyslog\.service$|polkit|udisks2|upower|apparmor|unattended-upgrades|apt-daily|apt-news|man-db|e2scrub|snapd|multipathd|irqbalance|chrony|qemu-guest-agent|console-setup|keyboard-setup|dpkg-db-backup|motd-news|update-notifier|packagekit|fwupd|thermald|power-profiles-daemon|switcheroo|ModemManager|wpa_supplicant|bluetooth|avahi-daemon|colord|cups|gdm|lightdm|sddm|cloud-init|ua-timer|ua-reboot|networkd-dispatcher|open-vm-tools|oracle-cloud-agent|walinuxagent|google-guest-agent)`)
 
 func isPlumbing(name string) bool {

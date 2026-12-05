@@ -8,8 +8,8 @@ import (
 )
 
 // SameOrigin rejects state-changing requests whose Origin header names a
-// different host than the Host header, replacing the fleet-hub guard for
-// cookie-authenticated API calls. Requests without an Origin (curl, tests)
+// different host than the Host header, guarding the
+// cookie-authenticated API. Requests without an Origin (curl, tests)
 // pass, as do safe methods.
 type SameOrigin struct{}
 
