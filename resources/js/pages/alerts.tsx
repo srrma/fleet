@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys, useRefresh } from '@/lib/query';
 import { Bell, BellRing, Check, Gauge, Loader2, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Badge,
@@ -73,7 +74,6 @@ function chatIdOf(config: string): string {
 }
 
 export function AlertsPage() {
-    const queryClient = useQueryClient();
     const [channelOpen, setChannelOpen] = useState(false);
     const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
     const [ruleOpen, setRuleOpen] = useState(false);
@@ -89,7 +89,7 @@ export function AlertsPage() {
         error: channelsQueryError,
         refetch: refetchChannels,
     } = useQuery({
-        queryKey: ['channels'],
+        queryKey: queryKeys.channels,
         queryFn: () => api.get<{ channels: Channel[] }>('/api/alerts/channels'),
         refetchInterval: 30000,
     });
@@ -100,7 +100,7 @@ export function AlertsPage() {
         error: rulesQueryError,
         refetch: refetchRules,
     } = useQuery({
-        queryKey: ['rules'],
+        queryKey: queryKeys.rules,
         queryFn: () => api.get<{ rules: Rule[] }>('/api/alerts/rules'),
         refetchInterval: 30000,
     });
@@ -111,16 +111,12 @@ export function AlertsPage() {
         error: eventsQueryError,
         refetch: refetchEvents,
     } = useQuery({
-        queryKey: ['alert-events'],
+        queryKey: queryKeys.alertEvents,
         queryFn: () => api.get<{ events: AlertEvent[] }>('/api/alerts/events?limit=25'),
         refetchInterval: 30000,
     });
 
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['channels'] });
-        void queryClient.invalidateQueries({ queryKey: ['rules'] });
-        void queryClient.invalidateQueries({ queryKey: ['alert-events'] });
-    };
+    const refresh = useRefresh([queryKeys.channels, queryKeys.rules, queryKeys.alertEvents]);
 
     const test = async (channel: Channel) => {
         setTesting(channel.id);
@@ -131,7 +127,7 @@ export function AlertsPage() {
             else toast.error(result.error ?? 'Delivery failed', { id });
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Delivery failed', { id });
+            toast.error(errorText(err, 'Delivery failed'), { id });
         } finally {
             setTesting(null);
         }
@@ -146,7 +142,7 @@ export function AlertsPage() {
             setDeletingChannel(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
+            toast.error(errorText(err, 'Could not delete.'));
         } finally {
             setRemoving(false);
         }
@@ -157,7 +153,7 @@ export function AlertsPage() {
             await api.patch(`/api/alerts/rules/${rule.id}`, { enabled });
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+            toast.error(errorText(err, 'Update failed'));
         }
     };
 
@@ -170,7 +166,7 @@ export function AlertsPage() {
             setDeletingRule(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
+            toast.error(errorText(err, 'Could not delete.'));
         } finally {
             setRemoving(false);
         }
@@ -510,7 +506,7 @@ function ChannelModal({
             toast.success(channel ? 'Channel updated' : 'Channel added');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save channel');
+            setError(errorText(err, 'Could not save channel'));
         } finally {
             setBusy(false);
         }
@@ -622,7 +618,7 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
             toast.success('Rule added');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save rule');
+            setError(errorText(err, 'Could not save rule'));
         } finally {
             setBusy(false);
         }

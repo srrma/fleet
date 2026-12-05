@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { Button, Field, Input } from '@/components/ui';
 
 export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDone: () => void }) {
@@ -22,7 +22,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
             await api.post(setupRequired ? '/api/auth/setup' : '/api/auth/login', { username, password });
             onDone();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not sign in.');
+            setError(errorText(err, 'Could not sign in.'));
         } finally {
             setBusy(false);
         }

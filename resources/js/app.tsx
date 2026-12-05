@@ -1,4 +1,5 @@
 import React from 'react';
+import { queryKeys } from '@/lib/query';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -37,7 +38,7 @@ function Splash() {
 function FleetApp() {
     const queryClient = useQueryClient();
     const { data, isLoading } = useQuery({
-        queryKey: ['me'],
+        queryKey: queryKeys.me,
         queryFn: () => api.get<Me>('/api/auth/me'),
         staleTime: 30000,
     });
@@ -48,7 +49,7 @@ function FleetApp() {
             <Login
                 setupRequired={data?.setupRequired ?? false}
                 onDone={() => {
-                    void queryClient.invalidateQueries({ queryKey: ['me'] });
+                    void queryClient.invalidateQueries({ queryKey: queryKeys.me });
                 }}
             />
         );

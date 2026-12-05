@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys, useRefresh } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Check, type Host } from '@/lib/api';
+import { api, type Check, type Host, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Badge,
@@ -41,7 +42,6 @@ const typeTone: Record<string, 'accent' | 'outline' | 'warn' | 'idle'> = {
 
 export function MonitorsPage() {
     const [params, setParams] = useSearchParams();
-    const queryClient = useQueryClient();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<Check | null>(null);
     const [deleting, setDeleting] = useState<Check | null>(null);
@@ -49,7 +49,7 @@ export function MonitorsPage() {
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['checks'],
+        queryKey: queryKeys.checks,
         queryFn: () => api.get<{ checks: Check[] }>('/api/checks'),
         refetchInterval: 15000,
     });
@@ -64,10 +64,7 @@ export function MonitorsPage() {
         }
     }, [params, setParams]);
 
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['checks'] });
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
-    };
+    const refresh = useRefresh([queryKeys.checks, queryKeys.overview]);
 
     const run = async (check: Check) => {
         setBusyId(check.id);
@@ -80,7 +77,7 @@ export function MonitorsPage() {
             else toast.error(`${check.name} · ${result.detail}`, { id: toastId });
             setTimeout(refresh, 500);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Monitor failed', { id: toastId });
+            toast.error(errorText(err, 'Monitor failed'), { id: toastId });
         } finally {
             setBusyId(null);
         }
@@ -91,7 +88,7 @@ export function MonitorsPage() {
             await api.patch(`/api/checks/${check.id}`, { enabled });
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+            toast.error(errorText(err, 'Update failed'));
         }
     };
 
@@ -104,7 +101,7 @@ export function MonitorsPage() {
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete monitor.');
+            toast.error(errorText(err, 'Could not delete monitor.'));
         } finally {
             setRemoving(false);
         }
@@ -306,7 +303,7 @@ function CheckFormModal({
     onSaved: () => void;
 }) {
     const { data: hosts } = useQuery({
-        queryKey: ['hosts'],
+        queryKey: queryKeys.hosts,
         queryFn: () => api.get<{ hosts: Host[] }>('/api/hosts'),
     });
     const [draft, setDraft] = useState({
@@ -349,7 +346,7 @@ function CheckFormModal({
             toast.success(check ? 'Monitor updated' : 'Monitor created');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save monitor.');
+            setError(errorText(err, 'Could not save monitor.'));
         } finally {
             setBusy(false);
         }

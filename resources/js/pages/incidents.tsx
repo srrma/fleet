@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { SegmentedControl } from '@/components/segmented-control';
 import { CheckCircle2, Loader2, Radar, RefreshCw, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Incident } from '@/lib/api';
+import { api, type Incident, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, Empty, StatusBadge } from '@/components/ui';
 import { statusLabel } from '@/lib/format';
@@ -23,7 +24,7 @@ export function IncidentsPage() {
     const [resolvingId, setResolvingId] = useState<number | null>(null);
 
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-        queryKey: ['incidents', state],
+        queryKey: queryKeys.incidents(state),
         queryFn: () => api.get<{ incidents: Incident[] }>(`/api/incidents?state=${state}&limit=200`),
         refetchInterval: 20000,
     });
@@ -33,10 +34,10 @@ export function IncidentsPage() {
         try {
             await api.post(`/api/incidents/${incident.id}/resolve`);
             toast.success('Incident resolved');
-            void queryClient.invalidateQueries({ queryKey: ['incidents'] });
-            void queryClient.invalidateQueries({ queryKey: ['overview'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.incidents() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not resolve');
+            toast.error(errorText(err, 'Could not resolve'));
         } finally {
             setResolvingId(null);
         }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys, useRefresh } from '@/lib/query';
 import { statusLabel, countLabel } from '@/lib/format';
 import {
     Boxes,
@@ -21,7 +22,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type App, type Service } from '@/lib/api';
+import { api, type App, type Service, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Button,
@@ -85,7 +86,6 @@ type Draft = {
 
 export function AppsPage() {
     const [params, setParams] = useSearchParams();
-    const queryClient = useQueryClient();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<App | null>(null);
     const [deleting, setDeleting] = useState<App | null>(null);
@@ -94,7 +94,7 @@ export function AppsPage() {
     const [stoppingApp, setStoppingApp] = useState<App | null>(null);
 
     const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['apps'],
+        queryKey: queryKeys.apps,
         queryFn: () => api.get<{ apps: App[] }>('/api/apps'),
         refetchInterval: 15000,
     });
@@ -109,11 +109,7 @@ export function AppsPage() {
         }
     }, [params, setParams]);
 
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['apps'] });
-        void queryClient.invalidateQueries({ queryKey: ['services'] });
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
-    };
+    const refresh = useRefresh([queryKeys.apps, queryKeys.services, queryKeys.overview]);
 
     const act = async (app: App, action: 'start' | 'stop' | 'restart') => {
         setBusyId(app.id);
@@ -131,7 +127,7 @@ export function AppsPage() {
             else toast.error(`${failed.length} of ${result.results.length} services failed`, { id: toastId });
             setTimeout(refresh, 900);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Action failed', { id: toastId });
+            toast.error(errorText(err, 'Action failed'), { id: toastId });
         } finally {
             setBusyId(null);
         }
@@ -146,7 +142,7 @@ export function AppsPage() {
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete app.');
+            toast.error(errorText(err, 'Could not delete app.'));
         } finally {
             setRemoving(false);
         }
@@ -410,7 +406,7 @@ export function AppsPage() {
 
 function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () => void; onSaved: () => void }) {
     const { data } = useQuery({
-        queryKey: ['services', 'picker'],
+        queryKey: queryKeys.servicesPicker,
         queryFn: () => api.get<{ services: Service[] }>('/api/services'),
     });
 
@@ -455,7 +451,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
             toast.success(app ? 'App updated' : 'App created');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save app');
+            setError(errorText(err, 'Could not save app'));
         } finally {
             setBusy(false);
         }

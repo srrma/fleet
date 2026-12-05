@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { queryKeys } from '@/lib/query';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronsUpDown, Command, LogOut, Menu, Moon, Search, Settings, Sun, X } from 'lucide-react';
@@ -53,13 +54,13 @@ export function Shell({
     const connected = useLive();
 
     const { data: incidents } = useQuery({
-        queryKey: ['incidents', 'open'],
+        queryKey: queryKeys.incidents('open'),
         queryFn: () => api.get<{ incidents: Incident[] }>('/api/incidents?state=open&limit=50'),
         refetchInterval: 30000,
     });
 
     const { data: overview } = useQuery({
-        queryKey: ['overview'],
+        queryKey: queryKeys.overview,
         queryFn: () => api.get<Overview>('/api/overview'),
         refetchInterval: 15000,
     });

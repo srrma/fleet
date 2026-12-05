@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { queryKeys } from '@/lib/query';
 import { useQueryClient } from '@tanstack/react-query';
 
 type LiveHandler = (type: string, data: unknown) => void;
@@ -24,21 +25,21 @@ export function useLive(onEvent?: LiveHandler): boolean {
                 try {
                     const payload = JSON.parse(event.data as string) as { hostId?: number };
                     if (event.type === 'host') {
-                        void queryClient.invalidateQueries({ queryKey: ['hosts'] });
-                        void queryClient.invalidateQueries({ queryKey: ['overview'] });
-                        void queryClient.invalidateQueries({ queryKey: ['host', String(payload.hostId ?? '')] });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.hosts });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.host(payload.hostId ?? 0) });
                     } else if (event.type === 'service') {
-                        void queryClient.invalidateQueries({ queryKey: ['services'] });
-                        void queryClient.invalidateQueries({ queryKey: ['apps'] });
-                        void queryClient.invalidateQueries({ queryKey: ['overview'] });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.services });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.apps });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
                     } else if (event.type === 'check') {
-                        void queryClient.invalidateQueries({ queryKey: ['checks'] });
-                        void queryClient.invalidateQueries({ queryKey: ['overview'] });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.checks });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
                     } else if (event.type === 'incident') {
-                        void queryClient.invalidateQueries({ queryKey: ['incidents'] });
-                        void queryClient.invalidateQueries({ queryKey: ['overview'] });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.incidents() });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
                     } else if (event.type === 'alert') {
-                        void queryClient.invalidateQueries({ queryKey: ['alert-events'] });
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.alertEvents });
                     }
                     handler.current?.(event.type, payload);
                 } catch {

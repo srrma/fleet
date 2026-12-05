@@ -1,12 +1,32 @@
 export class ApiError extends Error {
     status: number;
-    constructor(message: string, status: number) {
+    errors: Record<string, string[]> | undefined;
+    constructor(message: string, status: number, errors?: Record<string, string[]>) {
         super(message);
         this.status = status;
+        this.errors = errors;
     }
 }
 
-function errorMessage(body: unknown, status: number): string {
+export function errorText(err: unknown, fallback: string): string {
+    if (err instanceof ApiError) return err.message;
+    return fallback.endsWith('.') ? fallback : `${fallback}.`;
+}
+
+function fieldErrors(body: unknown): Record<string, string[]> | undefined {
+    if (!body || typeof body !== 'object') return undefined;
+    const errors = (body as Record<string, unknown>).errors;
+    if (!errors || typeof errors !== 'object') return undefined;
+    const out: Record<string, string[]> = {};
+    for (const [field, value] of Object.entries(errors as Record<string, unknown>)) {
+        if (Array.isArray(value)) {
+            out[field] = value.filter((v): v is string => typeof v === 'string');
+        }
+    }
+    return Object.keys(out).length ? out : undefined;
+}
+
+export function errorMessage(body: unknown, status: number): string {
     if (body && typeof body === 'object') {
         const record = body as Record<string, unknown>;
         if (typeof record.error === 'string' && record.error) return record.error;
@@ -37,7 +57,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         }
     }
     if (!res.ok) {
-        throw new ApiError(errorMessage(body, res.status), res.status);
+        throw new ApiError(errorMessage(body, res.status), res.status, fieldErrors(body));
     }
     return body as T;
 }

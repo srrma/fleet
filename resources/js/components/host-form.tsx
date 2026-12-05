@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api, ApiError, type Host } from '@/lib/api';
+import { api, type Host, errorText } from '@/lib/api';
 import { Button, Field, Input, Modal, Textarea } from './ui';
 
 type Draft = {
@@ -81,7 +81,7 @@ export function HostFormModal({
             onOpenChange(false);
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save host.');
+            setError(errorText(err, 'Could not save host.'));
         } finally {
             setBusy(false);
         }

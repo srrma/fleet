@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Host } from '@/lib/api';
+import { api, type Host, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Button,
@@ -47,7 +48,7 @@ export function HostsPage() {
     const [removing, setRemoving] = useState(false);
 
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-        queryKey: ['hosts'],
+        queryKey: queryKeys.hosts,
         queryFn: () => api.get<{ hosts: Host[] }>('/api/hosts'),
         refetchInterval: 15000,
     });
@@ -71,7 +72,7 @@ export function HostsPage() {
 
     const refresh = () => {
         void refetch();
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
     };
 
     const collect = async (host: Host) => {
@@ -81,7 +82,7 @@ export function HostsPage() {
             toast.success(`${host.name} collected`);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Collection failed');
+            toast.error(errorText(err, 'Collection failed'));
         } finally {
             setBusyId(null);
         }
@@ -96,7 +97,7 @@ export function HostsPage() {
             if (result.ok) toast.success(`SSH OK · ${result.output?.split('\n')[0] ?? host.address}`, { id });
             else toast.error(result.error ?? 'SSH failed', { id });
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'SSH failed', { id });
+            toast.error(errorText(err, 'SSH failed'), { id });
         }
     };
 
@@ -109,7 +110,7 @@ export function HostsPage() {
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete host.');
+            toast.error(errorText(err, 'Could not delete host.'));
         } finally {
             setRemoving(false);
         }

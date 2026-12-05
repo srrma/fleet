@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import { ScrollText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
@@ -18,7 +19,7 @@ type Entry = {
 
 export function ActivityPage() {
     const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['audit'],
+        queryKey: queryKeys.audit,
         queryFn: () => api.get<{ entries: Entry[] }>('/api/audit?limit=200'),
         refetchInterval: 20000,
     });
