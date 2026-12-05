@@ -166,7 +166,11 @@ export function ServicesPage() {
                 actions={
                     <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
                         Show hidden
-                        <Switch checked={showHidden} onCheckedChange={setShowHidden} />
+                        <Switch
+                            aria-label="Show hidden services"
+                            checked={showHidden}
+                            onCheckedChange={setShowHidden}
+                        />
                     </label>
                 }
             />
@@ -206,6 +210,7 @@ export function ServicesPage() {
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        aria-label="Filter services"
                         placeholder="Filter services…"
                         className="h-8 pl-8"
                     />
@@ -398,13 +403,13 @@ function ServiceEditModal({
                     <div>
                         <div className="text-[12px] font-medium">Pin to top</div>
                     </div>
-                    <Switch checked={pinned} onCheckedChange={setPinned} />
+                    <Switch aria-label="Pin to top" checked={pinned} onCheckedChange={setPinned} />
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                     <div>
                         <div className="text-[12px] font-medium">Hide from lists</div>
                     </div>
-                    <Switch checked={hidden} onCheckedChange={setHidden} />
+                    <Switch aria-label="Hide from lists" checked={hidden} onCheckedChange={setHidden} />
                 </div>
             </form>
         </Modal>

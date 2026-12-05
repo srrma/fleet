@@ -103,6 +103,8 @@ export function HostDetail() {
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [logs, setLogs] = useState<{ unit: string; label: string } | null>(null);
     const [actionId, setActionId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [collecting, setCollecting] = useState(false);
 
     const hours = ranges.find((r) => r.id === range)?.hours ?? 24;
 
@@ -151,12 +153,15 @@ export function HostDetail() {
     const collect = async () => {
         if (!host) return;
         const toastId = toast.loading(`Collecting from ${host.name}…`);
+        setCollecting(true);
         try {
             await api.post(`/api/hosts/${host.id}/collect`);
             toast.success('Metrics refreshed', { id: toastId });
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Collection failed', { id: toastId });
+        } finally {
+            setCollecting(false);
         }
     };
 
@@ -178,12 +183,15 @@ export function HostDetail() {
 
     const remove = async () => {
         if (!host) return;
+        setRemoving(true);
         try {
             await api.del(`/api/hosts/${host.id}`);
             toast.success(`Removed ${host.name}`);
             void navigate('/hosts');
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove host');
+        } finally {
+            setRemoving(false);
         }
     };
 
@@ -233,8 +241,9 @@ export function HostDetail() {
                         >
                             <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
                         </Button>
-                        <Button size="sm" variant="outline" onClick={collect}>
-                            <Play className="size-3.5" /> Collect
+                        <Button size="sm" variant="outline" onClick={collect} disabled={collecting}>
+                            {collecting ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}{' '}
+                            Collect
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
                             <Pencil className="size-3.5" /> Edit
@@ -550,14 +559,15 @@ export function HostDetail() {
                 footer={
                     <>
                         <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
-                        <Button variant="danger" onClick={remove}>
-                            <Trash2 /> Remove
+                        <Button variant="danger" onClick={remove} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Remove
                         </Button>
                     </>
                 }
             >
                 <p className="text-[12px] text-muted-foreground">
-                    The machine is not changed. This only deletes Fleet's record of it.
+                    Any app that includes services from this host will lose those entries. This cannot be undone.
                 </p>
             </Modal>
 

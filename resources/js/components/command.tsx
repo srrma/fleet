@@ -104,6 +104,7 @@ export function CommandPalette({
                                 onOpenChange(false);
                             }
                         }}
+                        aria-label="Search pages and actions"
                         placeholder="Search…"
                         className="h-10 w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
                     />

@@ -44,7 +44,10 @@ export function Modal({
                                 </DialogPrimitive.Description>
                             ) : null}
                         </div>
-                        <DialogPrimitive.Close className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                        <DialogPrimitive.Close
+                            aria-label="Close"
+                            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
                             <X className="size-4" />
                         </DialogPrimitive.Close>
                     </div>

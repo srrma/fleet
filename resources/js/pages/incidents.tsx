@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
-import { CheckCircle2, Radar, RefreshCw, Wrench } from 'lucide-react';
+import { CheckCircle2, Loader2, Radar, RefreshCw, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Incident } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
@@ -18,6 +18,7 @@ const tabs = [
 export function IncidentsPage() {
     const queryClient = useQueryClient();
     const [state, setState] = useState('open');
+    const [resolvingId, setResolvingId] = useState<number | null>(null);
 
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['incidents', state],
@@ -26,6 +27,7 @@ export function IncidentsPage() {
     });
 
     const resolve = async (incident: Incident) => {
+        setResolvingId(incident.id);
         try {
             await api.post(`/api/incidents/${incident.id}/resolve`);
             toast.success('Incident resolved');
@@ -33,6 +35,8 @@ export function IncidentsPage() {
             void queryClient.invalidateQueries({ queryKey: ['overview'] });
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not resolve');
+        } finally {
+            setResolvingId(null);
         }
     };
 
@@ -153,8 +157,18 @@ export function IncidentsPage() {
                                     </div>
                                 </div>
                                 {incident.state === 'open' ? (
-                                    <Button size="sm" variant="outline" onClick={() => resolve(incident)}>
-                                        <CheckCircle2 className="size-3.5" /> Resolve
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => resolve(incident)}
+                                        disabled={resolvingId === incident.id}
+                                    >
+                                        {resolvingId === incident.id ? (
+                                            <Loader2 className="size-3.5 animate-spin" />
+                                        ) : (
+                                            <CheckCircle2 className="size-3.5" />
+                                        )}{' '}
+                                        Resolve
                                     </Button>
                                 ) : null}
                             </div>

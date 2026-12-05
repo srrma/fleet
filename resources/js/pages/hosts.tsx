@@ -43,6 +43,7 @@ export function HostsPage() {
     const [editing, setEditing] = useState<Host | null>(null);
     const [deleting, setDeleting] = useState<Host | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState(false);
 
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['hosts'],
@@ -100,6 +101,7 @@ export function HostsPage() {
 
     const remove = async () => {
         if (!deleting) return;
+        setRemoving(true);
         try {
             await api.del(`/api/hosts/${deleting.id}`);
             toast.success(`Removed ${deleting.name}`);
@@ -107,6 +109,8 @@ export function HostsPage() {
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove host');
+        } finally {
+            setRemoving(false);
         }
     };
 
@@ -158,6 +162,7 @@ export function HostsPage() {
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        aria-label="Filter hosts"
                         placeholder="Filter hosts…"
                         className="h-8 pl-8"
                     />
@@ -245,7 +250,16 @@ export function HostsPage() {
                             {hosts.map((host) => (
                                 <div
                                     key={host.id}
+                                    role="link"
+                                    tabIndex={0}
+                                    aria-label={`Open ${host.name}`}
                                     onClick={() => navigate(`/hosts/${host.id}`)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            void navigate(`/hosts/${host.id}`);
+                                        }
+                                    }}
                                     className="hidden cursor-pointer grid-cols-[minmax(180px,1.4fr)_110px_120px_100px_90px_90px_120px_36px] items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-muted/25 lg:grid"
                                 >
                                     <div className="min-w-0">
@@ -348,8 +362,9 @@ export function HostsPage() {
                 footer={
                     <>
                         <Button onClick={() => setDeleting(null)}>Cancel</Button>
-                        <Button variant="danger" onClick={remove}>
-                            <Trash2 /> Remove host
+                        <Button variant="danger" onClick={remove} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Remove host
                         </Button>
                     </>
                 }

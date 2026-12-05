@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { cn } from '@/lib/utils';
 
@@ -14,8 +15,9 @@ export function Sparkline({
     tone?: 'accent' | 'danger' | 'warn' | 'muted';
     className?: string;
 }) {
+    const uid = useId().replace(/:/g, '');
     if (values.length < 2) {
-        return <div className={cn('h-[34px] w-[120px]', className)} />;
+        return <div style={{ width, height }} className={className} aria-hidden />;
     }
     const max = Math.max(...values, 1);
     const min = Math.min(...values, 0);
@@ -28,7 +30,7 @@ export function Sparkline({
     });
     const line = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const area = `${line} L${width},${height} L0,${height} Z`;
-    const id = `sp-${tone}-${values.length}-${Math.round(values[values.length - 1] ?? 0)}`;
+    const id = `sp-${uid}`;
     const color =
         tone === 'danger'
             ? 'var(--danger)'
@@ -70,13 +72,18 @@ export function MetricArea({
     unit?: string;
     domain?: [number, number];
 }) {
+    const uid = useId().replace(/:/g, '');
+    const last = data[data.length - 1];
+    const summary = last
+        ? series.map((s) => `${s.label} ${last[s.key]}${unit}`).join(', ') + `, ${data.length} samples`
+        : 'No data';
     return (
-        <div style={{ height }} className="w-full">
+        <div style={{ height }} className="w-full" role="img" aria-label={summary}>
             <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                         {series.map((s) => (
-                            <linearGradient key={s.key} id={`grad-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                            <linearGradient key={s.key} id={`${uid}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor={s.color} stopOpacity={0.22} />
                                 <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                             </linearGradient>
@@ -117,7 +124,7 @@ export function MetricArea({
                             name={s.label}
                             stroke={s.color}
                             strokeWidth={1.6}
-                            fill={`url(#grad-${s.key})`}
+                            fill={`url(#${uid}-${s.key})`}
                             dot={false}
                             isAnimationActive={false}
                         />

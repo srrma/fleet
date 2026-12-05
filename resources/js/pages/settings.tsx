@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
 import { KeyRound, Loader2, LogOut, Settings2, ShieldCheck } from 'lucide-react';
@@ -33,6 +33,11 @@ export function SettingsPage() {
         queryFn: () => api.get<SettingsData>('/api/settings'),
     });
 
+    const savedRetention = data?.retention_days;
+    useEffect(() => {
+        if (savedRetention !== undefined) setRetention(String(savedRetention));
+    }, [savedRetention]);
+
     const changePassword = async (event: React.FormEvent) => {
         event.preventDefault();
         if (next !== confirm) {
@@ -56,7 +61,7 @@ export function SettingsPage() {
     const saveRetention = async () => {
         setSavingRetention(true);
         try {
-            await api.patch('/api/settings', { retention_days: Number(retention || data?.retention_days) });
+            await api.patch('/api/settings', { retention_days: Number(retention) });
             toast.success('Retention updated');
             void queryClient.invalidateQueries({ queryKey: ['settings'] });
         } catch (err) {
@@ -152,11 +157,21 @@ export function SettingsPage() {
                                     type="number"
                                     min={1}
                                     max={365}
-                                    value={retention || String(data?.retention_days ?? '')}
+                                    value={retention}
                                     onChange={(e) => setRetention(e.target.value)}
                                 />
                             </Field>
-                            <Button size="sm" onClick={saveRetention} disabled={savingRetention}>
+                            <Button
+                                size="sm"
+                                onClick={saveRetention}
+                                disabled={
+                                    savingRetention ||
+                                    !retention ||
+                                    Number(retention) < 1 ||
+                                    Number(retention) > 365 ||
+                                    (data !== undefined && Number(retention) === data.retention_days)
+                                }
+                            >
                                 {savingRetention ? (
                                     <Loader2 className="size-3.5 animate-spin" />
                                 ) : (

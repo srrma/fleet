@@ -80,7 +80,10 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                         ) : null}
 
                         {error ? (
-                            <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                            <p
+                                role="alert"
+                                className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                            >
                                 {error}
                             </p>
                         ) : null}
