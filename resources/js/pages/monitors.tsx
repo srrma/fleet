@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Check, type Host } from '@/lib/api';
@@ -43,9 +44,10 @@ export function MonitorsPage() {
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<Check | null>(null);
     const [deleting, setDeleting] = useState<Check | null>(null);
-    const [, setBusyId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [busyId, setBusyId] = useState<number | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['checks'],
         queryFn: () => api.get<{ checks: Check[] }>('/api/checks'),
         refetchInterval: 15000,
@@ -94,6 +96,7 @@ export function MonitorsPage() {
 
     const remove = async () => {
         if (!deleting) return;
+        setRemoving(true);
         try {
             await api.del(`/api/checks/${deleting.id}`);
             toast.success(`Removed ${deleting.name}`);
@@ -101,10 +104,24 @@ export function MonitorsPage() {
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove monitor');
+        } finally {
+            setRemoving(false);
         }
     };
 
     const checks = data?.checks ?? [];
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Monitors" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>
@@ -180,7 +197,7 @@ export function MonitorsPage() {
                                 <Switch
                                     checked={!!check.enabled}
                                     onCheckedChange={(value) => toggle(check, value)}
-                                    aria-label="Enable monitor"
+                                    aria-label={`Enable ${check.name}`}
                                 />
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -189,8 +206,13 @@ export function MonitorsPage() {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <MenuContent>
-                                        <MenuItem onSelect={() => run(check)}>
-                                            <Play /> Run now
+                                        <MenuItem disabled={busyId === check.id} onSelect={() => run(check)}>
+                                            {busyId === check.id ? (
+                                                <Loader2 className="size-3.5 animate-spin" />
+                                            ) : (
+                                                <Play />
+                                            )}{' '}
+                                            Run now
                                         </MenuItem>
                                         <MenuItem
                                             onSelect={() => {
@@ -256,8 +278,9 @@ export function MonitorsPage() {
                 footer={
                     <>
                         <Button onClick={() => setDeleting(null)}>Cancel</Button>
-                        <Button variant="danger" onClick={remove}>
-                            <Trash2 /> Delete
+                        <Button variant="danger" onClick={remove} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Delete
                         </Button>
                     </>
                 }
@@ -359,7 +382,7 @@ function CheckFormModal({
                             value={draft.type}
                             onValueChange={(v) => setDraft({ ...draft, type: v as Check['type'] })}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Check type">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -387,7 +410,7 @@ function CheckFormModal({
                             onValueChange={(v) => setDraft({ ...draft, host_id: v ? Number(v) : null })}
                             required
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Run ping from host">
                                 <SelectValue placeholder="Select a host…" />
                             </SelectTrigger>
                             <SelectContent>
@@ -406,7 +429,7 @@ function CheckFormModal({
                         <div className="grid grid-cols-[120px_1fr] gap-3">
                             <Field label="Method">
                                 <Select value={draft.method} onValueChange={(v) => setDraft({ ...draft, method: v })}>
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Method">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -449,7 +472,7 @@ function CheckFormModal({
                             type="number"
                             min={10}
                             max={3600}
-                            value={draft.interval_s}
+                            value={draft.interval_s || ''}
                             onChange={(e) => setDraft({ ...draft, interval_s: Number(e.target.value) })}
                         />
                     </Field>
@@ -458,7 +481,7 @@ function CheckFormModal({
                             type="number"
                             min={2}
                             max={60}
-                            value={draft.timeout_s}
+                            value={draft.timeout_s || ''}
                             onChange={(e) => setDraft({ ...draft, timeout_s: Number(e.target.value) })}
                         />
                     </Field>
@@ -469,11 +492,18 @@ function CheckFormModal({
                         <div className="text-[12px] font-medium">Enabled</div>
                         <div className="text-[10.5px] text-muted-foreground">Paused checks keep their history.</div>
                     </div>
-                    <Switch checked={draft.enabled} onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
+                    <Switch
+                        aria-label="Enabled"
+                        checked={draft.enabled}
+                        onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
+                    />
                 </div>
 
                 {error ? (
-                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                    >
                         {error}
                     </p>
                 ) : null}

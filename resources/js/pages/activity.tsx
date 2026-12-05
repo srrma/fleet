@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { ScrollText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
@@ -16,12 +17,24 @@ type Entry = {
 };
 
 export function ActivityPage() {
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['audit'],
         queryFn: () => api.get<{ entries: Entry[] }>('/api/audit?limit=200'),
         refetchInterval: 20000,
     });
     const entries = data?.entries ?? [];
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Activity" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { Activity, ArrowRight, Boxes, Plus, Radar, RefreshCw, Server, Wrench } from 'lucide-react';
 import { api, type Check, type Host, type Overview as OverviewData } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
@@ -94,7 +95,7 @@ function CheckRow({ check }: { check: Check }) {
 
 export function Overview() {
     const navigate = useNavigate();
-    const { data, isLoading, refetch, isFetching } = useQuery({
+    const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['overview'],
         queryFn: () => api.get<OverviewData>('/api/overview'),
         refetchInterval: 15000,
@@ -107,6 +108,18 @@ export function Overview() {
         const servicesTotal = Object.values(data.services).reduce((sum, n) => sum + n, 0);
         return { up, down, servicesTotal };
     }, [data]);
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Overview" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     if (isLoading || !data || !stats) {
         return (

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import {
     Boxes,
     Bot,
@@ -57,6 +58,15 @@ function AppIcon({ name, className }: { name: string; className?: string }) {
     return <Icon className={className} />;
 }
 
+function safeHttpUrl(url: string): string | null {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? url : null;
+    } catch {
+        return null;
+    }
+}
+
 function appTone(state: App['state']): 'up' | 'down' | 'warn' | 'idle' {
     if (state === 'running') return 'up';
     if (state === 'failed') return 'down';
@@ -79,8 +89,10 @@ export function AppsPage() {
     const [editing, setEditing] = useState<App | null>(null);
     const [deleting, setDeleting] = useState<App | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [stoppingApp, setStoppingApp] = useState<App | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['apps'],
         queryFn: () => api.get<{ apps: App[] }>('/api/apps'),
         refetchInterval: 15000,
@@ -126,6 +138,7 @@ export function AppsPage() {
 
     const remove = async () => {
         if (!deleting) return;
+        setRemoving(true);
         try {
             await api.del(`/api/apps/${deleting.id}`);
             toast.success(`Removed ${deleting.name}`);
@@ -133,8 +146,22 @@ export function AppsPage() {
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove app');
+        } finally {
+            setRemoving(false);
         }
     };
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Apps" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>
@@ -179,9 +206,9 @@ export function AppsPage() {
                     {data!.apps.map((app) => (
                         <Card key={app.id} className="flex flex-col">
                             <div className="flex items-start gap-3 px-4 py-3.5">
-                                {app.url ? (
+                                {safeHttpUrl(app.url) ? (
                                     <a
-                                        href={app.url}
+                                        href={safeHttpUrl(app.url) ?? undefined}
                                         target="_blank"
                                         rel="noreferrer"
                                         aria-label={`Open ${app.name}`}
@@ -278,7 +305,7 @@ export function AppsPage() {
                                     )}{' '}
                                     Start
                                 </Button>
-                                <Button size="sm" onClick={() => act(app, 'stop')} disabled={busyId === app.id}>
+                                <Button size="sm" onClick={() => setStoppingApp(app)} disabled={busyId === app.id}>
                                     <Square className="size-3.5" /> Stop
                                 </Button>
                                 <Button
@@ -289,11 +316,14 @@ export function AppsPage() {
                                 >
                                     <RotateCw className="size-3.5" /> Restart
                                 </Button>
-                                {app.url && (
+                                {safeHttpUrl(app.url) && (
                                     <Button
                                         size="sm"
                                         variant="ghost"
-                                        onClick={() => window.open(app.url, '_blank', 'noopener')}
+                                        onClick={() => {
+                                            const u = safeHttpUrl(app.url);
+                                            if (u) window.open(u, '_blank', 'noopener');
+                                        }}
                                     >
                                         <ExternalLink className="size-3.5" /> Open
                                     </Button>
@@ -319,6 +349,36 @@ export function AppsPage() {
             ) : null}
 
             <Modal
+                open={!!stoppingApp}
+                onOpenChange={(open) => !open && setStoppingApp(null)}
+                title={`Stop ${stoppingApp?.name ?? 'app'}?`}
+                description="Every service in this app will be stopped."
+                footer={
+                    <>
+                        <Button onClick={() => setStoppingApp(null)}>Cancel</Button>
+                        <Button
+                            variant="danger"
+                            disabled={busyId === stoppingApp?.id}
+                            onClick={async () => {
+                                if (!stoppingApp) return;
+                                await act(stoppingApp, 'stop');
+                                setStoppingApp(null);
+                            }}
+                        >
+                            {busyId === stoppingApp?.id ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                                <Square className="size-3.5" />
+                            )}{' '}
+                            Stop all
+                        </Button>
+                    </>
+                }
+            >
+                <p className="text-[12px] text-muted-foreground">Services start again from the app card any time.</p>
+            </Modal>
+
+            <Modal
                 open={!!deleting}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 title={`Delete ${deleting?.name ?? 'app'}?`}
@@ -326,8 +386,9 @@ export function AppsPage() {
                 footer={
                     <>
                         <Button onClick={() => setDeleting(null)}>Cancel</Button>
-                        <Button variant="danger" onClick={remove}>
-                            <Trash2 /> Delete app
+                        <Button variant="danger" onClick={remove} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Delete app
                         </Button>
                     </>
                 }
@@ -422,7 +483,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                     </Field>
                     <Field label="Icon">
                         <Select value={draft.icon} onValueChange={(v) => setDraft({ ...draft, icon: v })}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Icon">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -459,6 +520,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        aria-label="Filter services by unit or host"
                         placeholder="Filter by unit or host…"
                         className="mb-2 h-8"
                     />
@@ -497,7 +559,10 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                 </div>
 
                 {error ? (
-                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                    >
                         {error}
                     </p>
                 ) : null}

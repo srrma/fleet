@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api, ApiError, type Host } from '@/lib/api';
 import { Button, Field, Input, Modal, Textarea } from './ui';
@@ -30,8 +30,19 @@ export function HostFormModal({
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
+    const wasOpen = useRef(false);
+    const loadedFor = useRef<number | undefined>(undefined);
+
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            wasOpen.current = false;
+            return;
+        }
+        // Only (re)load the draft when the form opens or a different host is
+        // edited — background refetches must not wipe in-progress typing...
+        if (wasOpen.current && loadedFor.current === host?.id) return;
+        wasOpen.current = true;
+        loadedFor.current = host?.id;
         setError(null);
         setDraft(
             host
@@ -125,7 +136,10 @@ export function HostFormModal({
                     <Textarea value={draft.notes} onChange={set('notes')} />
                 </Field>
                 {error ? (
-                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                    >
                         {error}
                     </p>
                 ) : null}

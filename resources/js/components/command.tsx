@@ -104,8 +104,9 @@ export function CommandPalette({
                                 onOpenChange(false);
                             }
                         }}
+                        aria-label="Search pages and actions"
                         placeholder="Search…"
-                        className="h-10 w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/60"
+                        className="h-10 w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
                     />
                     <kbd className="rounded border border-border px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
                         esc

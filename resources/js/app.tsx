@@ -1,9 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import { api } from './lib/api';
+import { ApiError, api } from './lib/api';
+import { ThemeProvider, useTheme } from './components/theme';
 import { Shell } from './components/layout';
 import { Login } from './pages/login';
 import { Overview } from './pages/overview';
@@ -78,6 +79,16 @@ function FleetApp() {
 }
 
 const queryClient = new QueryClient({
+    // An expired session surfaces as 401 on background queries: drop the
+    // cached user data and reload into the login screen, once...
+    queryCache: new QueryCache({
+        onError: (error, query) => {
+            if (error instanceof ApiError && error.status === 401 && query.queryKey[0] !== 'me') {
+                queryClient.clear();
+                window.location.assign('/');
+            }
+        },
+    }),
     defaultOptions: {
         queries: {
             refetchOnWindowFocus: false,
@@ -87,25 +98,34 @@ const queryClient = new QueryClient({
     },
 });
 
+function ThemedToaster() {
+    const { theme } = useTheme();
+    return (
+        <Toaster
+            position="bottom-right"
+            theme={theme}
+            toastOptions={{
+                style: {
+                    background: 'var(--popover)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--foreground)',
+                    fontSize: '12.5px',
+                    borderRadius: '10px',
+                },
+            }}
+        />
+    );
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-        <QueryClientProvider client={queryClient}>
-            <BrowserRouter>
-                <FleetApp />
-            </BrowserRouter>
-            <Toaster
-                position="bottom-right"
-                theme="dark"
-                toastOptions={{
-                    style: {
-                        background: 'var(--popover)',
-                        border: '1px solid var(--border)',
-                        color: 'var(--foreground)',
-                        fontSize: '12.5px',
-                        borderRadius: '10px',
-                    },
-                }}
-            />
-        </QueryClientProvider>
+        <ThemeProvider>
+            <QueryClientProvider client={queryClient}>
+                <BrowserRouter>
+                    <FleetApp />
+                </BrowserRouter>
+                <ThemedToaster />
+            </QueryClientProvider>
+        </ThemeProvider>
     </React.StrictMode>,
 );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { Bell, BellRing, Check, Gauge, Loader2, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -55,6 +56,14 @@ function urlOf(config: string): string {
     }
 }
 
+function hostOf(config: string): string {
+    try {
+        return new URL(urlOf(config)).host || 'configured';
+    } catch {
+        return 'configured';
+    }
+}
+
 function chatIdOf(config: string): string {
     try {
         return String((JSON.parse(config) as { chat_id?: string }).chat_id ?? '');
@@ -69,17 +78,37 @@ export function AlertsPage() {
     const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
     const [ruleOpen, setRuleOpen] = useState(false);
     const [deletingChannel, setDeletingChannel] = useState<Channel | null>(null);
+    const [deletingRule, setDeletingRule] = useState<Rule | null>(null);
+    const [removing, setRemoving] = useState(false);
     const [testing, setTesting] = useState<number | null>(null);
 
-    const { data: channelsData } = useQuery({
+    const {
+        data: channelsData,
+        isLoading: channelsLoading,
+        isError: channelsError,
+        error: channelsQueryError,
+        refetch: refetchChannels,
+    } = useQuery({
         queryKey: ['channels'],
         queryFn: () => api.get<{ channels: Channel[] }>('/api/alerts/channels'),
     });
-    const { data: rulesData } = useQuery({
+    const {
+        data: rulesData,
+        isLoading: rulesLoading,
+        isError: rulesError,
+        error: rulesQueryError,
+        refetch: refetchRules,
+    } = useQuery({
         queryKey: ['rules'],
         queryFn: () => api.get<{ rules: Rule[] }>('/api/alerts/rules'),
     });
-    const { data: eventsData } = useQuery({
+    const {
+        data: eventsData,
+        isLoading: eventsLoading,
+        isError: eventsError,
+        error: eventsQueryError,
+        refetch: refetchEvents,
+    } = useQuery({
         queryKey: ['alert-events'],
         queryFn: () => api.get<{ events: AlertEvent[] }>('/api/alerts/events?limit=25'),
     });
@@ -107,6 +136,7 @@ export function AlertsPage() {
 
     const removeChannel = async () => {
         if (!deletingChannel) return;
+        setRemoving(true);
         try {
             await api.del(`/api/alerts/channels/${deletingChannel.id}`);
             toast.success('Channel removed');
@@ -114,6 +144,8 @@ export function AlertsPage() {
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+        } finally {
+            setRemoving(false);
         }
     };
 
@@ -126,19 +158,60 @@ export function AlertsPage() {
         }
     };
 
-    const deleteRule = async (rule: Rule) => {
+    const deleteRule = async () => {
+        if (!deletingRule) return;
+        setRemoving(true);
         try {
-            await api.del(`/api/alerts/rules/${rule.id}`);
+            await api.del(`/api/alerts/rules/${deletingRule.id}`);
             toast.success('Rule removed');
+            setDeletingRule(null);
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+        } finally {
+            setRemoving(false);
         }
     };
 
     const channels = channelsData?.channels ?? [];
     const rules = rulesData?.rules ?? [];
     const events = eventsData?.events ?? [];
+
+    const queryError = channelsError
+        ? channelsQueryError
+        : rulesError
+          ? rulesQueryError
+          : eventsError
+            ? eventsQueryError
+            : null;
+    const anyLoading = channelsLoading || rulesLoading || eventsLoading;
+    const retryAll = () => {
+        void refetchChannels();
+        void refetchRules();
+        void refetchEvents();
+    };
+
+    if (queryError) {
+        return (
+            <div>
+                <PageHeader title="Alerts" />
+                <QueryError message={queryError instanceof Error ? queryError.message : undefined} onRetry={retryAll} />
+            </div>
+        );
+    }
+
+    if (anyLoading) {
+        return (
+            <div>
+                <PageHeader title="Alerts" />
+                <div className="space-y-3">
+                    <div className="skeleton h-28 rounded-xl" />
+                    <div className="skeleton h-28 rounded-xl" />
+                    <div className="skeleton h-40 rounded-xl" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div>
@@ -192,7 +265,7 @@ export function AlertsPage() {
                                         <Badge tone="outline">{channel.kind}</Badge>
                                     </div>
                                     <div className="mt-0.5 truncate font-mono text-[9.5px] text-muted-foreground">
-                                        {urlOf(channel.config)}
+                                        {hostOf(channel.config)}
                                     </div>
                                 </div>
                                 <DropdownMenu>
@@ -290,7 +363,7 @@ export function AlertsPage() {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <MenuContent>
-                                        <MenuItem danger onSelect={() => deleteRule(rule)}>
+                                        <MenuItem danger onSelect={() => setDeletingRule(rule)}>
                                             <Trash2 /> Delete rule
                                         </MenuItem>
                                     </MenuContent>
@@ -355,13 +428,34 @@ export function AlertsPage() {
                 footer={
                     <>
                         <Button onClick={() => setDeletingChannel(null)}>Cancel</Button>
-                        <Button variant="danger" onClick={removeChannel}>
-                            <Trash2 /> Remove
+                        <Button variant="danger" onClick={removeChannel} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Remove
                         </Button>
                     </>
                 }
             >
                 <p className="text-[12px] text-muted-foreground">The delivery log keeps its history.</p>
+            </Modal>
+
+            <Modal
+                open={!!deletingRule}
+                onOpenChange={(open) => !open && setDeletingRule(null)}
+                title={`Delete ${deletingRule?.name ?? 'rule'}?`}
+                description="This rule stops firing immediately."
+                footer={
+                    <>
+                        <Button onClick={() => setDeletingRule(null)}>Cancel</Button>
+                        <Button variant="danger" onClick={deleteRule} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Delete rule
+                        </Button>
+                    </>
+                }
+            >
+                <p className="text-[12px] text-muted-foreground">
+                    Host alerts from this rule stop until you recreate it.
+                </p>
             </Modal>
         </div>
     );
@@ -435,7 +529,7 @@ function ChannelModal({
                     </Field>
                     <Field label="Kind">
                         <Select value={kind} onValueChange={setKind}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Channel type">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -454,7 +548,8 @@ function ChannelModal({
                         onChange={(e) => setUrl(e.target.value)}
                         placeholder="https://…"
                         required
-                        type="url"
+                        type="password"
+                        autoComplete="off"
                     />
                 </Field>
                 {kind === 'telegram' ? (
@@ -472,10 +567,13 @@ function ChannelModal({
                         <div className="text-[12px] font-medium">Enabled</div>
                         <div className="text-[10.5px] text-muted-foreground">Disabled channels keep their config.</div>
                     </div>
-                    <Switch checked={enabled} onCheckedChange={setEnabled} />
+                    <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
                 </div>
                 {error ? (
-                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                    >
                         {error}
                     </p>
                 ) : null}
@@ -488,8 +586,8 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
     const [name, setName] = useState('');
     const [metric, setMetric] = useState('cpu_pct');
     const [op, setOp] = useState('>');
-    const [threshold, setThreshold] = useState(90);
-    const [cooldown, setCooldown] = useState(300);
+    const [threshold, setThreshold] = useState('90');
+    const [cooldown, setCooldown] = useState('5');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -502,8 +600,8 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                 name,
                 metric,
                 op,
-                threshold,
-                cooldown_s: cooldown,
+                threshold: Number(threshold),
+                cooldown_s: Number(cooldown) * 60,
                 channel_ids: '',
                 enabled: true,
             });
@@ -537,7 +635,7 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                 <div className="grid grid-cols-[1fr_70px_90px] gap-2">
                     <Field label="Metric">
                         <Select value={metric} onValueChange={setMetric}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Metric">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -549,7 +647,7 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                     </Field>
                     <Field label="Comparison">
                         <Select value={op} onValueChange={setOp}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Comparison">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -567,7 +665,7 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                             min={0}
                             max={100}
                             value={threshold}
-                            onChange={(e) => setThreshold(Number(e.target.value))}
+                            onChange={(e) => setThreshold(e.target.value)}
                         />
                     </Field>
                 </div>
@@ -576,12 +674,15 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                         type="number"
                         min={1}
                         max={1440}
-                        value={Math.round(cooldown / 60)}
-                        onChange={(e) => setCooldown(Number(e.target.value) * 60)}
+                        value={cooldown}
+                        onChange={(e) => setCooldown(e.target.value)}
                     />
                 </Field>
                 {error ? (
-                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                    >
                         {error}
                     </p>
                 ) : null}

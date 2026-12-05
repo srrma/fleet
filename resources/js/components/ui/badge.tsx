@@ -7,12 +7,12 @@ const badgeVariants = cva(
     {
         variants: {
             tone: {
-                up: 'border-accent/25 bg-accent-soft text-accent',
-                down: 'border-danger/25 bg-danger-soft text-danger',
-                warn: 'border-warn/25 bg-warn-soft text-warn',
+                up: 'border-accent/25 bg-accent-soft text-accent-fg',
+                down: 'border-danger/25 bg-danger-soft text-danger-fg',
+                warn: 'border-warn/25 bg-warn-soft text-warn-fg',
                 idle: 'border-border bg-muted text-muted-foreground',
                 outline: 'border-border bg-transparent text-muted-foreground',
-                accent: 'border-accent/30 bg-accent/10 text-accent',
+                accent: 'border-accent/30 bg-accent/10 text-accent-fg',
             },
         },
         defaultVariants: { tone: 'idle' },

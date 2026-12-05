@@ -12,7 +12,7 @@ const buttonVariants = cva(
                 outline: 'border border-border bg-card text-foreground hover:bg-muted',
                 ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 subtle: 'bg-muted text-foreground hover:bg-muted/70',
-                danger: 'bg-danger-soft text-danger hover:bg-danger/20 border border-danger/20',
+                danger: 'bg-danger-soft text-danger-fg hover:bg-danger/20 border border-danger/20',
             },
             size: {
                 sm: 'h-8 px-2.5',

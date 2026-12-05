@@ -7,15 +7,18 @@
     --card: #ffffff;
     --popover: #ffffff;
     --muted: #eef0f3;
-    --muted-foreground: #667085;
+    --muted-foreground: #475467;
     --foreground: #101828;
-    --border: #e2e5ea;
+    --border: #ccd3dd;
     --input: #ffffff;
-    --ring: #10b981;
+    --ring: #047857;
     --primary: #0f172a;
     --primary-foreground: #ffffff;
     --accent: #10b981;
     --accent-soft: #e7f8f0;
+    --accent-fg: #047857;
+    --warn-fg: #b45309;
+    --danger-fg: #c81e1e;
     --danger: #e5484d;
     --danger-soft: #fdecec;
     --warn: #d97706;
@@ -37,6 +40,9 @@
     --primary-foreground: #08090b;
     --accent: #34d399;
     --accent-soft: #0d2b21;
+    --accent-fg: #34d399;
+    --warn-fg: #f5a524;
+    --danger-fg: #ff6369;
     --danger: #ff6369;
     --danger-soft: #2a1214;
     --warn: #f5a524;
@@ -57,6 +63,9 @@
     --color-primary-foreground: var(--primary-foreground);
     --color-accent: var(--accent);
     --color-accent-soft: var(--accent-soft);
+    --color-accent-fg: var(--accent-fg);
+    --color-warn-fg: var(--warn-fg);
+    --color-danger-fg: var(--danger-fg);
     --color-danger: var(--danger);
     --color-danger-soft: var(--danger-soft);
     --color-warn: var(--warn);
@@ -172,4 +181,20 @@ body {
 }
 .rise {
     animation: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+html {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

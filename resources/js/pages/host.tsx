@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import {
     ArrowLeft,
     Cpu,
@@ -102,17 +103,24 @@ export function HostDetail() {
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [logs, setLogs] = useState<{ unit: string; label: string } | null>(null);
     const [actionId, setActionId] = useState<number | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [collecting, setCollecting] = useState(false);
 
     const hours = ranges.find((r) => r.id === range)?.hours ?? 24;
 
-    const { data, isLoading, refetch, isFetching } = useQuery({
+    const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['host', String(hostId)],
         queryFn: () => api.get<{ host: Host; services: Service[] }>(`/api/hosts/${hostId}`),
         refetchInterval: 15000,
         enabled: Number.isFinite(hostId),
     });
 
-    const { data: samples } = useQuery({
+    const {
+        data: samples,
+        isError: samplesError,
+        error: samplesQueryError,
+        refetch: refetchSamples,
+    } = useQuery({
         queryKey: ['host-samples', hostId, range],
         queryFn: () => api.get<{ samples: SampleRow[] }>(`/api/hosts/${hostId}/samples?hours=${hours}&points=180`),
         refetchInterval: 30000,
@@ -145,12 +153,15 @@ export function HostDetail() {
     const collect = async () => {
         if (!host) return;
         const toastId = toast.loading(`Collecting from ${host.name}…`);
+        setCollecting(true);
         try {
             await api.post(`/api/hosts/${host.id}/collect`);
             toast.success('Metrics refreshed', { id: toastId });
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Collection failed', { id: toastId });
+        } finally {
+            setCollecting(false);
         }
     };
 
@@ -172,14 +183,23 @@ export function HostDetail() {
 
     const remove = async () => {
         if (!host) return;
+        setRemoving(true);
         try {
             await api.del(`/api/hosts/${host.id}`);
             toast.success(`Removed ${host.name}`);
             void navigate('/hosts');
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove host');
+        } finally {
+            setRemoving(false);
         }
     };
+
+    if (isError) {
+        return (
+            <QueryError message={error instanceof Error ? error.message : undefined} onRetry={() => void refetch()} />
+        );
+    }
 
     if (isLoading || !host) {
         return (
@@ -221,8 +241,9 @@ export function HostDetail() {
                         >
                             <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
                         </Button>
-                        <Button size="sm" variant="outline" onClick={collect}>
-                            <Play className="size-3.5" /> Collect
+                        <Button size="sm" variant="outline" onClick={collect} disabled={collecting}>
+                            {collecting ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}{' '}
+                            Collect
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
                             <Pencil className="size-3.5" /> Edit
@@ -242,9 +263,9 @@ export function HostDetail() {
                     {host.username}@{host.address}
                     {host.port !== 22 ? `:${host.port}` : ''}
                 </span>
-                <span className="text-muted-foreground/40">·</span>
+                <span className="text-muted-foreground">·</span>
                 <span>{host.virt ?? 'bare metal'}</span>
-                <span className="text-muted-foreground/40">·</span>
+                <span className="text-muted-foreground">·</span>
                 <span>up {uptime(host.uptime_s)}</span>
                 {host.tags.map((tag) => (
                     <Badge key={tag} tone="outline">
@@ -257,7 +278,7 @@ export function HostDetail() {
                 <div className="rounded-xl border border-border bg-card px-4 py-3.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11.5px] text-muted-foreground">CPU</span>
-                        <Cpu className="size-3.5 text-muted-foreground/40" />
+                        <Cpu className="size-3.5 text-muted-foreground" />
                     </div>
                     <div className="mt-2 flex items-end justify-between gap-2">
                         <div>
@@ -276,7 +297,7 @@ export function HostDetail() {
                 <div className="rounded-xl border border-border bg-card px-4 py-3.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11.5px] text-muted-foreground">Memory</span>
-                        <MemoryStick className="size-3.5 text-muted-foreground/40" />
+                        <MemoryStick className="size-3.5 text-muted-foreground" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1">
                         <span className="tabular text-[24px] font-semibold leading-none tracking-[-0.03em]">
@@ -296,7 +317,7 @@ export function HostDetail() {
                 <div className="rounded-xl border border-border bg-card px-4 py-3.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11.5px] text-muted-foreground">Disk</span>
-                        <HardDrive className="size-3.5 text-muted-foreground/40" />
+                        <HardDrive className="size-3.5 text-muted-foreground" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1">
                         <span className="tabular text-[24px] font-semibold leading-none tracking-[-0.03em]">
@@ -316,7 +337,7 @@ export function HostDetail() {
                 <div className="rounded-xl border border-border bg-card px-4 py-3.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11.5px] text-muted-foreground">Network</span>
-                        <Network className="size-3.5 text-muted-foreground/40" />
+                        <Network className="size-3.5 text-muted-foreground" />
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                         <div>
@@ -369,14 +390,21 @@ export function HostDetail() {
                             </div>
                         </div>
                         <div className="px-2 pb-2 pt-3">
-                            <MetricArea
-                                data={chartData}
-                                series={[
-                                    { key: 'cpu', label: 'CPU', color: 'var(--accent)' },
-                                    { key: 'memory', label: 'Memory', color: '#7aa2f7' },
-                                ]}
-                                height={210}
-                            />
+                            {samplesError ? (
+                                <QueryError
+                                    message={samplesQueryError instanceof Error ? samplesQueryError.message : undefined}
+                                    onRetry={() => void refetchSamples()}
+                                />
+                            ) : (
+                                <MetricArea
+                                    data={chartData}
+                                    series={[
+                                        { key: 'cpu', label: 'CPU', color: 'var(--accent)' },
+                                        { key: 'memory', label: 'Memory', color: '#7aa2f7' },
+                                    ]}
+                                    height={210}
+                                />
+                            )}
                         </div>
                         <div className="flex items-center gap-4 border-t border-border px-4 py-2 text-[10.5px] text-muted-foreground">
                             <span className="flex items-center gap-1.5">
@@ -531,14 +559,15 @@ export function HostDetail() {
                 footer={
                     <>
                         <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
-                        <Button variant="danger" onClick={remove}>
-                            <Trash2 /> Remove
+                        <Button variant="danger" onClick={remove} disabled={removing}>
+                            {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
+                            Remove
                         </Button>
                     </>
                 }
             >
                 <p className="text-[12px] text-muted-foreground">
-                    The machine is not changed. This only deletes Fleet's record of it.
+                    Any app that includes services from this host will lose those entries. This cannot be undone.
                 </p>
             </Modal>
 

@@ -80,7 +80,10 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                         ) : null}
 
                         {error ? (
-                            <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                            <p
+                                role="alert"
+                                className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                            >
                                 {error}
                             </p>
                         ) : null}
@@ -92,7 +95,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                     </form>
                 </div>
 
-                <p className="mt-4 text-center text-[11px] text-muted-foreground/60">Fleet 0.1</p>
+                <p className="mt-4 text-center text-[11px] text-muted-foreground">Fleet 0.1</p>
             </div>
         </div>
     );
