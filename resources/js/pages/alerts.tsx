@@ -381,7 +381,11 @@ export function AlertsPage() {
             </div>
             <Card className="overflow-hidden">
                 {events.length === 0 ? (
-                    <div className="px-4 py-4 text-[11.5px] text-muted-foreground">Nothing sent yet.</div>
+                    <Empty
+                        icon={<Send />}
+                        title="Nothing sent yet"
+                        body="Test deliveries and incident alerts appear here."
+                    />
                 ) : (
                     events.map((event) => (
                         <div

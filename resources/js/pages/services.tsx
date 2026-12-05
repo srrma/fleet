@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { SegmentedControl } from '@/components/segmented-control';
 import { EyeOff, Loader2, MoreHorizontal, Pencil, Pin, Play, RotateCw, Search, Square, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Service } from '@/lib/api';
@@ -28,7 +29,6 @@ import {
     Textarea,
 } from '@/components/ui';
 import { stateTone, statusLabel, countLabel } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 const filters = [
     { id: 'all', label: 'All' },
@@ -146,6 +146,13 @@ export function ServicesPage() {
         </DropdownMenu>
     );
 
+    const clearFilters = () => {
+        setSearch('');
+        setFilter('all');
+        setHost('all');
+        setShowHidden(false);
+    };
+
     if (isError) {
         return (
             <div>
@@ -176,22 +183,7 @@ export function ServicesPage() {
             />
 
             <div className="mb-3 flex flex-wrap items-center gap-2">
-                <div className="flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
-                    {filters.map((f) => (
-                        <button
-                            key={f.id}
-                            onClick={() => setFilter(f.id)}
-                            className={cn(
-                                'rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors',
-                                filter === f.id
-                                    ? 'bg-card text-foreground shadow-sm'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
+                <SegmentedControl label="Filter by state" options={filters} value={filter} onChange={setFilter} />
                 <Select value={host} onValueChange={setHost}>
                     <SelectTrigger className="h-8 w-[150px]" aria-label="Filter by host">
                         <SelectValue />
@@ -230,6 +222,11 @@ export function ServicesPage() {
                         icon={<Wrench />}
                         title="No services match"
                         body="Try another filter, or collect the host again."
+                        action={
+                            <Button size="sm" variant="outline" onClick={clearFilters}>
+                                Clear filters
+                            </Button>
+                        }
                     />
                 </Card>
             ) : (

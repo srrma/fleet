@@ -1,44 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-    Activity,
-    Bell,
-    Boxes,
-    ChevronsUpDown,
-    Command,
-    LayoutDashboard,
-    LogOut,
-    Menu,
-    Moon,
-    Radar,
-    ScrollText,
-    Search,
-    Server,
-    Settings,
-    Sun,
-    Wrench,
-    X,
-} from 'lucide-react';
+import { ChevronsUpDown, Command, LogOut, Menu, Moon, Search, Settings, Sun, X } from 'lucide-react';
 import { api, type Incident, type Overview } from '@/lib/api';
 import { countLabel } from '@/lib/format';
+import { NAV_ITEMS } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useTheme } from './theme';
 import { useLive } from '@/lib/live';
 import { Button, DropdownMenu, MenuContent, MenuItem, MenuSeparator, StatusDot, TooltipProvider, Tip } from './ui';
 import { CommandPalette } from './command';
-
-const nav = [
-    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/hosts', label: 'Hosts', icon: Server },
-    { to: '/services', label: 'Services', icon: Wrench },
-    { to: '/apps', label: 'Apps', icon: Boxes },
-    { to: '/monitors', label: 'Monitors', icon: Radar },
-    { to: '/incidents', label: 'Incidents', icon: Activity },
-    { to: '/alerts', label: 'Alerts', icon: Bell },
-    { to: '/activity', label: 'Activity', icon: ScrollText },
-    { to: '/settings', label: 'Settings', icon: Settings },
-];
 
 export function PageHeader({
     title,
@@ -79,7 +50,7 @@ export function Shell({
     const location = useLocation();
     const navigate = useNavigate();
 
-    useLive();
+    const connected = useLive();
 
     const { data: incidents } = useQuery({
         queryKey: ['incidents', 'open'],
@@ -140,7 +111,7 @@ export function Shell({
     }, [mobileOpen]);
 
     useEffect(() => {
-        const active = nav.find((item) =>
+        const active = NAV_ITEMS.find((item) =>
             item.end
                 ? location.pathname === item.to
                 : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
@@ -193,7 +164,7 @@ export function Shell({
             </div>
 
             <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-4">
-                {nav.map((item) => {
+                {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const isActive = item.end
                         ? location.pathname === item.to
@@ -228,12 +199,17 @@ export function Shell({
 
             <div className="border-t border-border p-2.5">
                 <div className="mb-2 flex items-center gap-2 rounded-lg bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
-                    <StatusDot tone={hostsDown > 0 ? 'down' : 'up'} pulse={hostsDown === 0} />
-                    {hostsDown > 0
-                        ? `${hostsDown} of ${countLabel(hosts, 'host')} down`
-                        : hosts
-                          ? `${countLabel(hosts, 'host')} up`
-                          : 'No hosts'}
+                    <StatusDot
+                        tone={hostsDown > 0 ? 'down' : connected ? 'up' : 'idle'}
+                        pulse={connected && hostsDown === 0}
+                    />
+                    {!connected
+                        ? 'Reconnecting…'
+                        : hostsDown > 0
+                          ? `${hostsDown} of ${countLabel(hosts, 'host')} down`
+                          : hosts
+                            ? `${countLabel(hosts, 'host')} up`
+                            : 'No hosts'}
                 </div>
                 <DropdownMenu>
                     <button className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-muted">
@@ -289,8 +265,8 @@ export function Shell({
                         </button>
                         <div className="ml-auto flex items-center gap-1.5">
                             <span className="mr-1 hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
-                                <StatusDot tone="up" pulse />
-                                Live
+                                <StatusDot tone={connected ? 'up' : 'idle'} pulse={connected} />
+                                {connected ? 'Live' : 'Offline'}
                             </span>
                             <Tip label={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
                                 <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">

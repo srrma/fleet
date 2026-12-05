@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
 import { RelTime } from '@/components/rel-time';
+import { SegmentedControl } from '@/components/segmented-control';
 import {
     ArrowLeft,
     Cpu,
@@ -118,6 +119,7 @@ export function HostDetail() {
 
     const {
         data: samples,
+        isLoading: samplesLoading,
         isError: samplesError,
         error: samplesQueryError,
         refetch: refetchSamples,
@@ -369,28 +371,7 @@ export function HostDetail() {
                             <div>
                                 <h2 className="text-[12px] font-semibold">Utilization</h2>
                             </div>
-                            <div
-                                className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5"
-                                role="group"
-                                aria-label="Time range"
-                            >
-                                {ranges.map((r) => (
-                                    <button
-                                        key={r.id}
-                                        type="button"
-                                        aria-pressed={range === r.id}
-                                        onClick={() => setRange(r.id)}
-                                        className={cn(
-                                            'rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors',
-                                            range === r.id
-                                                ? 'bg-card text-foreground shadow-sm'
-                                                : 'text-muted-foreground hover:text-foreground',
-                                        )}
-                                    >
-                                        {r.label}
-                                    </button>
-                                ))}
-                            </div>
+                            <SegmentedControl label="Time range" options={ranges} value={range} onChange={setRange} />
                         </div>
                         <div className="px-2 pb-2 pt-3">
                             {samplesError ? (
@@ -398,6 +379,8 @@ export function HostDetail() {
                                     message={samplesQueryError instanceof Error ? samplesQueryError.message : undefined}
                                     onRetry={() => void refetchSamples()}
                                 />
+                            ) : samplesLoading ? (
+                                <div className="skeleton h-[210px] rounded-lg" />
                             ) : (
                                 <MetricArea
                                     data={chartData}

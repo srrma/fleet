@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, Bell, Boxes, LayoutDashboard, Radar, Search, Server, Settings, SunMoon, Wrench } from 'lucide-react';
+import { Boxes, Radar, Search, Server, SunMoon } from 'lucide-react';
+import { NAV_ITEMS } from '@/lib/nav';
 import { Modal } from './ui';
 import { cn } from '@/lib/utils';
 
@@ -30,17 +31,15 @@ export function CommandPalette({
             void navigate(path);
             onOpenChange(false);
         };
+        const pages = NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return { group: 'Pages', label: item.label, icon: <Icon />, run: go(item.to) };
+        });
         return [
-            { group: 'Pages', label: 'Overview', icon: <LayoutDashboard />, run: go('/') },
-            { group: 'Pages', label: 'Hosts', icon: <Server />, run: go('/hosts') },
-            { group: 'Pages', label: 'Services', icon: <Wrench />, run: go('/services') },
-            { group: 'Pages', label: 'Apps', icon: <Boxes />, run: go('/apps') },
-            { group: 'Pages', label: 'Monitors', icon: <Radar />, run: go('/monitors') },
-            { group: 'Pages', label: 'Incidents', icon: <Activity />, run: go('/incidents') },
-            { group: 'Pages', label: 'Alerts', icon: <Bell />, run: go('/alerts') },
-            { group: 'Pages', label: 'Settings', icon: <Settings />, run: go('/settings') },
+            ...pages,
             { group: 'Actions', label: 'Add host', icon: <Server />, run: go('/hosts?add=1') },
             { group: 'Actions', label: 'Add monitor', icon: <Radar />, run: go('/monitors?add=1') },
+            { group: 'Actions', label: 'Add app', icon: <Boxes />, run: go('/apps?add=1') },
             {
                 group: 'Actions',
                 label: 'Toggle theme',
@@ -63,13 +62,18 @@ export function CommandPalette({
         if (open) {
             setQuery('');
             setIndex(0);
-            setTimeout(() => inputRef.current?.focus(), 40);
+            inputRef.current?.focus();
         }
     }, [open]);
 
     useEffect(() => {
         setIndex(0);
     }, [query]);
+
+    const itemRefs = useRef(new Map<number, HTMLButtonElement>());
+    useEffect(() => {
+        itemRefs.current.get(index)?.scrollIntoView({ block: 'nearest' });
+    }, [index, filtered.length]);
 
     const grouped = useMemo(() => {
         const map = new Map<string, { command: Command; position: number }[]>();
@@ -93,10 +97,12 @@ export function CommandPalette({
                         onKeyDown={(e) => {
                             if (e.key === 'ArrowDown') {
                                 e.preventDefault();
-                                setIndex((i) => Math.min(filtered.length - 1, i + 1));
+                                setIndex((i) => (filtered.length === 0 ? 0 : (i + 1) % filtered.length));
                             } else if (e.key === 'ArrowUp') {
                                 e.preventDefault();
-                                setIndex((i) => Math.max(0, i - 1));
+                                setIndex((i) =>
+                                    filtered.length === 0 ? 0 : (i - 1 + filtered.length) % filtered.length,
+                                );
                             } else if (e.key === 'Enter') {
                                 e.preventDefault();
                                 filtered[index]?.run();
@@ -104,6 +110,10 @@ export function CommandPalette({
                                 onOpenChange(false);
                             }
                         }}
+                        role="combobox"
+                        aria-expanded
+                        aria-controls="palette-list"
+                        aria-activedescendant={filtered[index] ? `palette-item-${index}` : undefined}
                         aria-label="Search pages and actions"
                         placeholder="Search…"
                         className="h-10 w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
@@ -112,7 +122,12 @@ export function CommandPalette({
                         esc
                     </kbd>
                 </div>
-                <div className="max-h-[300px] space-y-3 overflow-y-auto pr-1">
+                <div
+                    id="palette-list"
+                    role="listbox"
+                    aria-label="Commands"
+                    className="max-h-[300px] space-y-3 overflow-y-auto pr-1"
+                >
                     {grouped.length === 0 ? (
                         <p className="py-6 text-center text-[12px] text-muted-foreground">No matches for “{query}”.</p>
                     ) : (
@@ -123,6 +138,14 @@ export function CommandPalette({
                                     {items.map(({ command, position }) => (
                                         <button
                                             key={command.label}
+                                            id={`palette-item-${position}`}
+                                            role="option"
+                                            aria-selected={index === position}
+                                            tabIndex={-1}
+                                            ref={(el) => {
+                                                if (el) itemRefs.current.set(position, el);
+                                                else itemRefs.current.delete(position);
+                                            }}
                                             onMouseEnter={() => setIndex(position)}
                                             onClick={command.run}
                                             className={cn(

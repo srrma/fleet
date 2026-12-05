@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 type LiveHandler = (type: string, data: unknown) => void;
 
 const EVENT_TYPES = ['host', 'service', 'check', 'incident', 'alert'] as const;
 
-export function useLive(onEvent?: LiveHandler): void {
+export function useLive(onEvent?: LiveHandler): boolean {
     const queryClient = useQueryClient();
     const handler = useRef(onEvent);
     handler.current = onEvent;
+    const [connected, setConnected] = useState(false);
 
     useEffect(() => {
         let source: EventSource | null = null;
@@ -17,6 +18,7 @@ export function useLive(onEvent?: LiveHandler): void {
 
         const connect = () => {
             source = new EventSource('/api/events');
+            source.onopen = () => setConnected(true);
 
             const onEvent = (event: MessageEvent) => {
                 try {
@@ -48,8 +50,10 @@ export function useLive(onEvent?: LiveHandler): void {
                 source.addEventListener(type, onEvent);
             }
             source.addEventListener('error', () => {
+                if (closed) return;
+                setConnected(false);
                 source?.close();
-                if (!closed) retry = window.setTimeout(connect, 4000);
+                retry = window.setTimeout(connect, 4000);
             });
         };
 
@@ -60,4 +64,6 @@ export function useLive(onEvent?: LiveHandler): void {
             source?.close();
         };
     }, [queryClient]);
+
+    return connected;
 }

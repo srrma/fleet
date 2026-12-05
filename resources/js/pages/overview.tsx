@@ -2,7 +2,18 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
-import { Activity, ArrowRight, Boxes, Plus, Radar, RefreshCw, Server, Wrench } from 'lucide-react';
+import {
+    Activity,
+    ArrowRight,
+    Boxes,
+    CheckCircle2,
+    Plus,
+    Radar,
+    RefreshCw,
+    ScrollText,
+    Server,
+    Wrench,
+} from 'lucide-react';
 import { api, type Check, type Host, type Overview as OverviewData } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Button, Card, Empty, StatusDot, Badge } from '@/components/ui';
@@ -23,7 +34,7 @@ function HostCard({ host }: { host: Host }) {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <StatusDot tone={tone} pulse={host.status === 'up'} />
+                        <StatusDot tone={tone} />
                         <span className="truncate text-[13px] font-medium tracking-[-0.01em]">{host.name}</span>
                         {host.tags.slice(0, 2).map((tag) => (
                             <Badge key={tag} tone="outline" className="hidden sm:inline-flex">
@@ -282,12 +293,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {openIncidents.length === 0 ? (
-                                <div className="flex items-center gap-2.5 px-4 py-5 text-[12px] text-muted-foreground">
-                                    <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent">
-                                        <StatusDot tone="up" />
-                                    </span>
-                                    No open incidents.
-                                </div>
+                                <Empty
+                                    icon={<CheckCircle2 />}
+                                    title="No open incidents"
+                                    body="Nothing needs attention."
+                                />
                             ) : (
                                 openIncidents.slice(0, 4).map((incident) => (
                                     <Link
@@ -326,9 +336,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {data.apps.length === 0 ? (
-                                <div className="px-4 py-4 text-[11.5px] leading-relaxed text-muted-foreground">
-                                    Group services into an app to start and stop them together.
-                                </div>
+                                <Empty
+                                    icon={<Boxes />}
+                                    title="No apps yet"
+                                    body="Group services into an app to start and stop them together."
+                                />
                             ) : (
                                 data.apps.slice(0, 5).map((app) => (
                                     <div
@@ -358,9 +370,11 @@ export function Overview() {
                         />
                         <Card className="overflow-hidden">
                             {data.activity.length === 0 ? (
-                                <div className="px-4 py-4 text-[11.5px] text-muted-foreground">
-                                    No recorded actions yet.
-                                </div>
+                                <Empty
+                                    icon={<ScrollText />}
+                                    title="No activity yet"
+                                    body="Actions you take will show up here."
+                                />
                             ) : (
                                 data.activity.slice(0, 6).map((entry) => (
                                     <div key={entry.id} className="border-b border-border/60 px-4 py-2 last:border-0">
