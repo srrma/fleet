@@ -27,7 +27,7 @@ import {
     Switch,
     Textarea,
 } from '@/components/ui';
-import { stateTone } from '@/lib/format';
+import { stateTone, statusLabel, countLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const filters = [
@@ -215,7 +215,9 @@ export function ServicesPage() {
                         className="h-8 pl-8"
                     />
                 </div>
-                <span className="ml-auto text-[11px] text-muted-foreground">{services.length} services</span>
+                <span className="ml-auto text-[11px] text-muted-foreground">
+                    {countLabel(services.length, 'service')}
+                </span>
             </div>
 
             {isLoading ? (
@@ -274,7 +276,7 @@ export function ServicesPage() {
                                                     </div>
                                                 </div>
                                                 <StatusBadge tone={stateTone(service.state)}>
-                                                    {service.state}
+                                                    {statusLabel(service.state)}
                                                 </StatusBadge>
                                                 {serviceMenu(service)}
                                             </div>
@@ -310,7 +312,9 @@ export function ServicesPage() {
                                                 </div>
                                             </div>
                                             <Badge tone="outline">{service.manager}</Badge>
-                                            <StatusBadge tone={stateTone(service.state)}>{service.state}</StatusBadge>
+                                            <StatusBadge tone={stateTone(service.state)}>
+                                                {statusLabel(service.state)}
+                                            </StatusBadge>
                                             <span className="text-[10.5px] text-muted-foreground">
                                                 {service.enabled === null ? '—' : service.enabled ? 'yes' : 'no'}
                                             </span>

@@ -43,9 +43,9 @@ function HostCard({ host }: { host: Host }) {
                 <div>
                     <div className="flex items-baseline gap-1">
                         <span className="tabular text-[26px] font-semibold leading-none tracking-[-0.04em]">
-                            {sample ? Math.round(sample.cpu_pct) : '—'}
+                            {sample ? `${Math.round(sample.cpu_pct)}%` : '—'}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">% cpu</span>
+                        <span className="text-[11px] text-muted-foreground">CPU</span>
                     </div>
                     <div className="mt-1 text-[10.5px] text-muted-foreground">
                         load {sample ? sample.load1.toFixed(2) : '—'} · up {uptime(host.uptime_s)}
@@ -87,7 +87,7 @@ function CheckRow({ check }: { check: Check }) {
                 <UptimeBars samples={check.heartbeats ?? []} />
             </div>
             <div className="w-12 text-right tabular text-[10.5px] text-muted-foreground">
-                {check.last_ok === false ? 'down' : check.uptime === null ? '—' : `${check.uptime.toFixed(1)}%`}
+                {check.last_ok === false ? 'Down' : check.uptime === null ? '—' : `${check.uptime.toFixed(1)}%`}
             </div>
         </div>
     );
@@ -151,7 +151,7 @@ export function Overview() {
                     <>
                         <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isFetching}>
                             <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
-                            Refresh
+                            Reload
                         </Button>
                         <Button variant="primary" size="sm" onClick={() => navigate('/hosts?add=1')}>
                             <Plus className="size-3.5" />
@@ -183,7 +183,7 @@ export function Overview() {
                 <Stat
                     label="Monitors"
                     value={`${data.checks.up}/${data.checks.total}`}
-                    sub={monitorsDown > 0 ? `${monitorsDown} failing now` : 'all checks passing'}
+                    sub={monitorsDown > 0 ? `${monitorsDown} failing now` : 'all monitors passing'}
                     icon={<Radar />}
                     tone={monitorsDown > 0 ? 'danger' : 'default'}
                 />
@@ -256,7 +256,7 @@ export function Overview() {
                                     body="Watch an HTTP endpoint, TCP port or certificate."
                                     action={
                                         <Button variant="primary" size="sm" onClick={() => navigate('/monitors?add=1')}>
-                                            <Plus className="size-3.5" /> New monitor
+                                            <Plus className="size-3.5" /> Add monitor
                                         </Button>
                                     }
                                 />

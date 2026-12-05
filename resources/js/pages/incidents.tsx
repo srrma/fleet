@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { RelTime } from '@/components/rel-time';
 import { CheckCircle2, Loader2, Radar, RefreshCw, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Incident } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, Empty, StatusBadge } from '@/components/ui';
-import { ago, clock } from '@/lib/format';
+import { statusLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const tabs = [
@@ -141,7 +142,7 @@ export function IncidentsPage() {
                                             </span>
                                         ) : null}
                                         <StatusBadge tone={incident.state === 'open' ? 'down' : 'up'}>
-                                            {incident.state}
+                                            {statusLabel(incident.state)}
                                         </StatusBadge>
                                     </div>
                                     <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
@@ -149,10 +150,12 @@ export function IncidentsPage() {
                                     </p>
                                     <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
                                         <span>
-                                            started {clock(incident.started_at)} · {ago(incident.started_at)}
+                                            started <RelTime ts={incident.started_at} />
                                         </span>
                                         {incident.resolved_at ? (
-                                            <span>· resolved {clock(incident.resolved_at)}</span>
+                                            <span>
+                                                · resolved <RelTime ts={incident.resolved_at} />
+                                            </span>
                                         ) : null}
                                     </div>
                                 </div>

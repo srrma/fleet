@@ -21,6 +21,7 @@ import {
     X,
 } from 'lucide-react';
 import { api, type Incident, type Overview } from '@/lib/api';
+import { countLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useTheme } from './theme';
 import { useLive } from '@/lib/live';
@@ -228,7 +229,11 @@ export function Shell({
             <div className="border-t border-border p-2.5">
                 <div className="mb-2 flex items-center gap-2 rounded-lg bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
                     <StatusDot tone={hostsDown > 0 ? 'down' : 'up'} pulse={hostsDown === 0} />
-                    {hostsDown > 0 ? `${hostsDown} of ${hosts} hosts down` : hosts ? `${hosts} hosts up` : 'No hosts'}
+                    {hostsDown > 0
+                        ? `${hostsDown} of ${countLabel(hosts, 'host')} down`
+                        : hosts
+                          ? `${countLabel(hosts, 'host')} up`
+                          : 'No hosts'}
                 </div>
                 <DropdownMenu>
                     <button className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-muted">

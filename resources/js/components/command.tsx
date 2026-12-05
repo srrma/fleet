@@ -40,7 +40,7 @@ export function CommandPalette({
             { group: 'Pages', label: 'Alerts', icon: <Bell />, run: go('/alerts') },
             { group: 'Pages', label: 'Settings', icon: <Settings />, run: go('/settings') },
             { group: 'Actions', label: 'Add host', icon: <Server />, run: go('/hosts?add=1') },
-            { group: 'Actions', label: 'New monitor', icon: <Radar />, run: go('/monitors?add=1') },
+            { group: 'Actions', label: 'Add monitor', icon: <Radar />, run: go('/monitors?add=1') },
             {
                 group: 'Actions',
                 label: 'Toggle theme',

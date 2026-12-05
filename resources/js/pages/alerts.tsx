@@ -139,11 +139,11 @@ export function AlertsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/alerts/channels/${deletingChannel.id}`);
-            toast.success('Channel removed');
+            toast.success('Channel deleted');
             setDeletingChannel(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
         } finally {
             setRemoving(false);
         }
@@ -163,11 +163,11 @@ export function AlertsPage() {
         setRemoving(true);
         try {
             await api.del(`/api/alerts/rules/${deletingRule.id}`);
-            toast.success('Rule removed');
+            toast.success('Rule deleted');
             setDeletingRule(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete.');
         } finally {
             setRemoving(false);
         }
@@ -295,7 +295,7 @@ export function AlertsPage() {
                             </div>
                             <div className="mt-3 flex items-center justify-between">
                                 <Badge tone={channel.enabled ? 'up' : 'idle'}>
-                                    {channel.enabled ? 'enabled' : 'disabled'}
+                                    {channel.enabled ? 'Enabled' : 'Disabled'}
                                 </Badge>
                                 <Button
                                     size="sm"
@@ -423,14 +423,14 @@ export function AlertsPage() {
             <Modal
                 open={!!deletingChannel}
                 onOpenChange={(open) => !open && setDeletingChannel(null)}
-                title={`Remove ${deletingChannel?.name ?? 'channel'}?`}
+                title={`Delete ${deletingChannel?.name ?? 'channel'}?`}
                 description="Incidents stop being delivered here."
                 footer={
                     <>
                         <Button onClick={() => setDeletingChannel(null)}>Cancel</Button>
                         <Button variant="danger" onClick={removeChannel} disabled={removing}>
                             {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
-                            Remove
+                            Delete
                         </Button>
                     </>
                 }
@@ -512,7 +512,8 @@ function ChannelModal({
                 <>
                     <Button onClick={onClose}>Cancel</Button>
                     <Button variant="primary" form="channel-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null} Save
+                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}{' '}
+                        {channel ? 'Save changes' : 'Add channel'}
                     </Button>
                 </>
             }

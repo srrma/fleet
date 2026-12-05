@@ -59,3 +59,35 @@ export function stateTone(state: string): 'up' | 'down' | 'warn' | 'idle' {
     if (state === 'starting' || state === 'stopping' || state === 'partial') return 'warn';
     return 'idle';
 }
+
+export function statusLabel(status: string): string {
+    const labels: Record<string, string> = {
+        up: 'Up',
+        down: 'Down',
+        unknown: 'Unknown',
+        running: 'Running',
+        stopped: 'Stopped',
+        failed: 'Failed',
+        starting: 'Starting',
+        stopping: 'Stopping',
+        pending: 'Pending',
+        paused: 'Paused',
+        idle: 'Idle',
+        partial: 'Partial',
+        empty: 'Empty',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
+        active: 'Active',
+        inactive: 'Inactive',
+    };
+    return labels[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+export function countLabel(n: number, singular: string, plural?: string): string {
+    return `${n} ${n === 1 ? singular : (plural ?? `${singular}s`)}`;
+}
+
+export function msLabel(v: number | null | undefined): string {
+    if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+    return `${Math.round(v)} ms`;
+}

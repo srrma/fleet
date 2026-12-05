@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { RelTime } from '@/components/rel-time';
 import {
     ArrowLeft,
     Cpu,
@@ -24,7 +25,7 @@ import { Badge, Button, Card, CardHeader, Empty, Modal, StatusBadge, StatusDot, 
 import { Meter } from '@/components/metrics';
 import { MetricArea, Sparkline } from '@/components/charts';
 import { HostFormModal } from '@/components/host-form';
-import { ago, bytes, pct, stateTone, uptime } from '@/lib/format';
+import { bytes, pct, stateTone, uptime, statusLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type SampleRow = {
@@ -78,7 +79,7 @@ function LogsModal({
                 <>
                     <Button onClick={onClose}>Close</Button>
                     <Button variant="primary" onClick={() => setNonce((n) => n + 1)} disabled={isFetching}>
-                        <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} /> Refresh
+                        <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} /> Reload
                     </Button>
                 </>
             }
@@ -156,7 +157,7 @@ export function HostDetail() {
         setCollecting(true);
         try {
             await api.post(`/api/hosts/${host.id}/collect`);
-            toast.success('Metrics refreshed', { id: toastId });
+            toast.success(`Collected from ${host.name}`, { id: toastId });
             refresh();
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'Collection failed', { id: toastId });
@@ -186,10 +187,10 @@ export function HostDetail() {
         setRemoving(true);
         try {
             await api.del(`/api/hosts/${host.id}`);
-            toast.success(`Removed ${host.name}`);
+            toast.success(`Deleted ${host.name}`);
             void navigate('/hosts');
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not remove host');
+            toast.error(err instanceof ApiError ? err.message : 'Could not delete host.');
         } finally {
             setRemoving(false);
         }
@@ -237,18 +238,18 @@ export function HostDetail() {
                             variant="ghost"
                             onClick={refresh}
                             disabled={isFetching}
-                            aria-label="Refresh host"
+                            aria-label="Reload host"
                         >
                             <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
                         </Button>
                         <Button size="sm" variant="outline" onClick={collect} disabled={collecting}>
                             {collecting ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}{' '}
-                            Collect
+                            Collect now
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
                             <Pencil className="size-3.5" /> Edit
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDeleteOpen(true)} aria-label="Remove host">
+                        <Button size="sm" variant="ghost" onClick={() => setDeleteOpen(true)} aria-label="Delete host">
                             <Trash2 className="size-3.5" />
                         </Button>
                     </>
@@ -257,7 +258,7 @@ export function HostDetail() {
 
             <div className="mb-5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                 <StatusBadge tone={host.status === 'up' ? 'up' : host.status === 'down' ? 'down' : 'idle'}>
-                    {host.status}
+                    {statusLabel(host.status)}
                 </StatusBadge>
                 <span className="font-mono">
                     {host.username}@{host.address}
@@ -342,14 +343,16 @@ export function HostDetail() {
                     <div className="mt-2 grid grid-cols-2 gap-2">
                         <div>
                             <div className="tabular text-[15px] font-medium">{s ? bytes(s.net_rx) : '—'}</div>
-                            <div className="text-[10.5px] text-muted-foreground">In</div>
+                            <div className="text-[10.5px] text-muted-foreground">Received</div>
                         </div>
                         <div>
                             <div className="tabular text-[15px] font-medium">{s ? bytes(s.net_tx) : '—'}</div>
-                            <div className="text-[10.5px] text-muted-foreground">Out</div>
+                            <div className="text-[10.5px] text-muted-foreground">Sent</div>
                         </div>
                     </div>
-                    <div className="mt-1.5 text-[10.5px] text-muted-foreground">last seen {ago(host.last_ok_at)}</div>
+                    <div className="mt-1.5 text-[10.5px] text-muted-foreground">
+                        last seen <RelTime ts={host.last_ok_at} />
+                    </div>
                 </div>
             </div>
 
@@ -364,7 +367,7 @@ export function HostDetail() {
                     <Card>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
                             <div>
-                                <h2 className="text-[12px] font-semibold">Utilisation</h2>
+                                <h2 className="text-[12px] font-semibold">Utilization</h2>
                             </div>
                             <div
                                 className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5"
@@ -451,7 +454,7 @@ export function HostDetail() {
                                                     {service.name} · {service.sub_state || service.state}
                                                 </div>
                                             </div>
-                                            <StatusBadge tone={tone}>{service.state}</StatusBadge>
+                                            <StatusBadge tone={tone}>{statusLabel(service.state)}</StatusBadge>
                                             <div className="flex items-center gap-0.5">
                                                 <Tip label="Start">
                                                     <Button
@@ -524,7 +527,7 @@ export function HostDetail() {
                                 ['Address', host.address],
                                 ['OS', host.os ?? '—'],
                                 ['Kernel', host.kernel ?? '—'],
-                                ['Virtualisation', host.virt ?? '—'],
+                                ['Virtualization', host.virt ?? '—'],
                                 ['CPU', host.cpu_model ?? '—'],
                                 ['Cores', host.cores ? String(host.cores) : '—'],
                                 ['Memory', host.mem_total ? bytes(host.mem_total) : '—'],
@@ -554,14 +557,14 @@ export function HostDetail() {
             <Modal
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
-                title={`Remove ${host.name}?`}
+                title={`Delete ${host.name}?`}
                 description="This only deletes Fleet's record. The machine is not changed."
                 footer={
                     <>
                         <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
                         <Button variant="danger" onClick={remove} disabled={removing}>
                             {removing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}{' '}
-                            Remove
+                            Delete
                         </Button>
                     </>
                 }
