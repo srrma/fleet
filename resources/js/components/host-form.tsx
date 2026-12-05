@@ -1,0 +1,135 @@
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { api, ApiError, type Host } from '@/lib/api';
+import { Button, Field, Input, Modal, Textarea } from './ui';
+
+type Draft = {
+    name: string;
+    address: string;
+    port: string;
+    username: string;
+    key_path: string;
+    tags: string;
+    notes: string;
+};
+
+const blank: Draft = { name: '', address: '', port: '22', username: 'root', key_path: '', tags: '', notes: '' };
+
+export function HostFormModal({
+    open,
+    onOpenChange,
+    host,
+    onSaved,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    host?: Host | null;
+    onSaved: () => void;
+}) {
+    const [draft, setDraft] = useState<Draft>(blank);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        setError(null);
+        setDraft(
+            host
+                ? {
+                      name: host.name,
+                      address: host.address,
+                      port: String(host.port),
+                      username: host.username,
+                      key_path: '',
+                      tags: host.tags.join(', '),
+                      notes: host.notes,
+                  }
+                : blank,
+        );
+    }, [open, host]);
+
+    const set = (key: keyof Draft) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setDraft((d) => ({ ...d, [key]: event.target.value }));
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            const payload = {
+                name: draft.name,
+                address: draft.address,
+                port: Number(draft.port),
+                username: draft.username,
+                key_path: draft.key_path.trim() || null,
+                tags: draft.tags,
+                notes: draft.notes,
+            };
+            if (host) await api.patch(`/api/hosts/${host.id}`, payload);
+            else await api.post('/api/hosts', payload);
+            onOpenChange(false);
+            onSaved();
+        } catch (err) {
+            setError(err instanceof ApiError ? err.message : 'Could not save host.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Modal
+            open={open}
+            onOpenChange={onOpenChange}
+            title={host ? `Edit ${host.name}` : 'Add host'}
+
+            footer={
+                <>
+                    <Button onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button variant="primary" form="host-form" type="submit" disabled={busy}>
+                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                        {host ? 'Save changes' : 'Add host'}
+                    </Button>
+                </>
+            }
+        >
+            <form id="host-form" onSubmit={submit} className="grid gap-3.5">
+                <div className="grid grid-cols-2 gap-3">
+                    <Field label="Name">
+                        <Input
+                            value={draft.name}
+                            onChange={set('name')}
+                            placeholder="menoreh"
+                            required
+                            pattern="[A-Za-z0-9-]+"
+                        />
+                    </Field>
+                    <Field label="SSH user">
+                        <Input value={draft.username} onChange={set('username')} placeholder="root" required />
+                    </Field>
+                </div>
+                <Field label="Address" hint="Tailscale IP, hostname, or public address.">
+                    <Input value={draft.address} onChange={set('address')} placeholder="100.x.y.z" required />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                    <Field label="Port">
+                        <Input value={draft.port} onChange={set('port')} type="number" min={1} max={65535} required />
+                    </Field>
+                    <Field label="Private key" hint={host ? 'Blank keeps the global key.' : 'Blank uses the hub key.'}>
+                        <Input value={draft.key_path} onChange={set('key_path')} placeholder="~/.ssh/id_ed25519" />
+                    </Field>
+                </div>
+                <Field label="Tags">
+                    <Input value={draft.tags} onChange={set('tags')} placeholder="vps, production" />
+                </Field>
+                <Field label="Notes">
+                    <Textarea value={draft.notes} onChange={set('notes')} />
+                </Field>
+                {error ? (
+                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                        {error}
+                    </p>
+                ) : null}
+            </form>
+        </Modal>
+    );
+}
