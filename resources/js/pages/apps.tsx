@@ -451,122 +451,166 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
         }
     };
 
-    return (
+    const [initialDraft] = useState(() => draft);
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const isDirty = () => JSON.stringify(draft) !== JSON.stringify(initialDraft);
+    const requestClose = () => {
+        if (busy) return;
+        if (isDirty()) setConfirmDiscard(true);
+        else {
+            setConfirmDiscard(false);
+            onClose();
+        }
+    };
+
+    const discardModal = (
         <Modal
-            open
-            onOpenChange={(open) => !open && onClose()}
-            title={app ? `Edit ${app.name}` : 'Add app'}
-            description="Group services to start and stop them together."
-            wide
+            open={confirmDiscard}
+            onOpenChange={(open) => !open && setConfirmDiscard(false)}
+            title="Discard changes?"
+            description="Your edits will be lost."
             footer={
                 <>
-                    <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" form="app-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                        {app ? 'Save changes' : 'Add app'}
+                    <Button onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+                    <Button
+                        variant="danger"
+                        onClick={() => {
+                            setConfirmDiscard(false);
+                            onClose();
+                        }}
+                    >
+                        Discard
                     </Button>
                 </>
             }
         >
-            <form id="app-form" onSubmit={submit} className="grid gap-3.5">
-                <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name" required>
-                        <Input
-                            value={draft.name}
-                            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                            placeholder="Game stack"
-                            required
+            <p className="text-[12px] text-muted-foreground">You have unsaved changes in this form.</p>
+        </Modal>
+    );
+
+    return (
+        <>
+            <Modal
+                open
+                onOpenChange={(open) => {
+                    if (!open) requestClose();
+                }}
+                title={app ? `Edit ${app.name}` : 'Add app'}
+                description="Group services to start and stop them together."
+                wide
+                footer={
+                    <>
+                        <Button onClick={requestClose}>Cancel</Button>
+                        <Button variant="primary" form="app-form" type="submit" disabled={busy}>
+                            {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {app ? 'Save changes' : 'Add app'}
+                        </Button>
+                    </>
+                }
+            >
+                <form id="app-form" onSubmit={submit} className="grid gap-3.5">
+                    <div className="grid grid-cols-[1fr_130px] gap-3">
+                        <Field label="Name" required>
+                            <Input
+                                value={draft.name}
+                                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                                placeholder="Game stack"
+                                required
+                            />
+                        </Field>
+                        <Field label="Icon">
+                            <Select value={draft.icon} onValueChange={(v) => setDraft({ ...draft, icon: v })}>
+                                <SelectTrigger aria-label="Icon">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {Object.keys(icons).map((key) => (
+                                        <SelectItem key={key} value={key}>
+                                            {key}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    </div>
+                    <Field label="Description">
+                        <Textarea
+                            value={draft.description}
+                            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                            placeholder="What this app is for."
                         />
                     </Field>
-                    <Field label="Icon">
-                        <Select value={draft.icon} onValueChange={(v) => setDraft({ ...draft, icon: v })}>
-                            <SelectTrigger aria-label="Icon">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {Object.keys(icons).map((key) => (
-                                    <SelectItem key={key} value={key}>
-                                        {key}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                    <Field label="Open URL">
+                        <Input
+                            value={draft.url}
+                            onChange={(e) => setDraft({ ...draft, url: e.target.value })}
+                            placeholder="https://files.usrarama.eu.org/"
+                            type="url"
+                        />
                     </Field>
-                </div>
-                <Field label="Description">
-                    <Textarea
-                        value={draft.description}
-                        onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                        placeholder="What this app is for."
-                    />
-                </Field>
-                <Field label="Open URL">
-                    <Input
-                        value={draft.url}
-                        onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-                        placeholder="https://files.usrarama.eu.org/"
-                        type="url"
-                    />
-                </Field>
 
-                <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[12px] font-medium text-muted-foreground">Services</span>
-                        <span className="text-[10.5px] text-muted-foreground">{draft.service_ids.length} selected</span>
-                    </div>
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        aria-label="Filter services by unit or host"
-                        placeholder="Filter by unit or host…"
-                        className="mb-2 h-8"
-                    />
-                    <div className="max-h-[260px] overflow-y-auto rounded-lg border border-border">
-                        {grouped.length === 0 ? (
-                            <p className="px-3 py-4 text-[11.5px] text-muted-foreground">No matching services.</p>
-                        ) : (
-                            grouped.map(([hostName, rows]) => (
-                                <div key={hostName}>
-                                    <div className="sticky top-0 z-10 border-b border-border bg-muted/80 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
-                                        {hostName}
-                                    </div>
-                                    {rows.map((service) => (
-                                        <label
-                                            key={service.id}
-                                            className="flex cursor-pointer items-center gap-2.5 border-b border-border/40 px-3 py-1.5 last:border-0 hover:bg-muted/30"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={draft.service_ids.includes(service.id)}
-                                                onChange={() => toggle(service.id)}
-                                                className="size-3.5 accent-[var(--accent)]"
-                                            />
-                                            <span
-                                                className="min-w-0 flex-1 truncate text-[11.5px]"
-                                                title={service.label}
+                    <div>
+                        <div className="mb-1.5 flex items-center justify-between">
+                            <span className="text-[12px] font-medium text-muted-foreground">Services</span>
+                            <span className="text-[10.5px] text-muted-foreground">
+                                {draft.service_ids.length} selected
+                            </span>
+                        </div>
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            aria-label="Filter services by unit or host"
+                            placeholder="Filter by unit or host…"
+                            className="mb-2 h-8"
+                        />
+                        <div className="max-h-[260px] overflow-y-auto rounded-lg border border-border">
+                            {grouped.length === 0 ? (
+                                <p className="px-3 py-4 text-[11.5px] text-muted-foreground">No matching services.</p>
+                            ) : (
+                                grouped.map(([hostName, rows]) => (
+                                    <div key={hostName}>
+                                        <div className="sticky top-0 z-10 border-b border-border bg-muted/80 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
+                                            {hostName}
+                                        </div>
+                                        {rows.map((service) => (
+                                            <label
+                                                key={service.id}
+                                                className="flex cursor-pointer items-center gap-2.5 border-b border-border/40 px-3 py-1.5 last:border-0 hover:bg-muted/30"
                                             >
-                                                {service.label}
-                                            </span>
-                                            <span className="truncate font-mono text-[9.5px] text-muted-foreground">
-                                                {service.name}
-                                            </span>
-                                        </label>
-                                    ))}
-                                </div>
-                            ))
-                        )}
+                                                <input
+                                                    type="checkbox"
+                                                    checked={draft.service_ids.includes(service.id)}
+                                                    onChange={() => toggle(service.id)}
+                                                    className="size-3.5 accent-[var(--accent)]"
+                                                />
+                                                <span
+                                                    className="min-w-0 flex-1 truncate text-[11.5px]"
+                                                    title={service.label}
+                                                >
+                                                    {service.label}
+                                                </span>
+                                                <span className="truncate font-mono text-[9.5px] text-muted-foreground">
+                                                    {service.name}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                ))
+                            )}
+                        </div>
                     </div>
-                </div>
 
-                {error ? (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
-                    >
-                        {error}
-                    </p>
-                ) : null}
-            </form>
-        </Modal>
+                    {error ? (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                        >
+                            {error}
+                        </p>
+                    ) : null}
+                </form>
+            </Modal>
+            {discardModal}
+        </>
     );
 }

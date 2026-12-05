@@ -512,84 +512,128 @@ function ChannelModal({
         }
     };
 
-    return (
+    const [initialSnapshot] = useState(() => JSON.stringify([name, kind, url, chatId, enabled]));
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const isDirty = () => JSON.stringify([name, kind, url, chatId, enabled]) !== initialSnapshot;
+    const requestClose = () => {
+        if (busy) return;
+        if (isDirty()) setConfirmDiscard(true);
+        else {
+            setConfirmDiscard(false);
+            onClose();
+        }
+    };
+
+    const discardModal = (
         <Modal
-            open
-            onOpenChange={(open) => !open && onClose()}
-            title={channel ? 'Edit channel' : 'Add alert channel'}
-            description="Where incidents and threshold alerts are delivered."
+            open={confirmDiscard}
+            onOpenChange={(open) => !open && setConfirmDiscard(false)}
+            title="Discard changes?"
+            description="Your edits will be lost."
             footer={
                 <>
-                    <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" form="channel-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}{' '}
-                        {channel ? 'Save changes' : 'Add channel'}
+                    <Button onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+                    <Button
+                        variant="danger"
+                        onClick={() => {
+                            setConfirmDiscard(false);
+                            onClose();
+                        }}
+                    >
+                        Discard
                     </Button>
                 </>
             }
         >
-            <form id="channel-form" onSubmit={submit} className="grid gap-3.5">
-                <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name" required>
-                        <Input
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Ops Discord"
-                            required
-                        />
-                    </Field>
-                    <Field label="Kind">
-                        <Select value={kind} onValueChange={setKind}>
-                            <SelectTrigger aria-label="Channel type">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {['discord', 'ntfy', 'slack', 'telegram', 'webhook'].map((k) => (
-                                    <SelectItem key={k} value={k}>
-                                        {k}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                </div>
-                <Field label={kind === 'ntfy' ? 'Topic URL' : 'Webhook URL'} hint={hints[kind]} required>
-                    <Input
-                        value={url}
-                        onChange={(e) => setUrl(e.target.value)}
-                        placeholder="https://…"
-                        required
-                        type="password"
-                        autoComplete="off"
-                    />
-                </Field>
-                {kind === 'telegram' ? (
-                    <Field label="Chat ID" hint="Your numeric Telegram chat ID (ask @userinfobot).">
-                        <Input
-                            value={chatId}
-                            onChange={(e) => setChatId(e.target.value)}
-                            placeholder="123456789"
-                            required
-                        />
-                    </Field>
-                ) : null}
-                <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                    <div>
-                        <div className="text-[12px] font-medium">Enabled</div>
-                        <div className="text-[10.5px] text-muted-foreground">Disabled channels keep their config.</div>
-                    </div>
-                    <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
-                </div>
-                {error ? (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
-                    >
-                        {error}
-                    </p>
-                ) : null}
-            </form>
+            <p className="text-[12px] text-muted-foreground">You have unsaved changes in this form.</p>
         </Modal>
+    );
+
+    return (
+        <>
+            <Modal
+                open
+                onOpenChange={(open) => {
+                    if (!open) requestClose();
+                }}
+                title={channel ? 'Edit channel' : 'Add alert channel'}
+                description="Where incidents and threshold alerts are delivered."
+                footer={
+                    <>
+                        <Button onClick={requestClose}>Cancel</Button>
+                        <Button variant="primary" form="channel-form" type="submit" disabled={busy}>
+                            {busy ? <Loader2 className="size-4 animate-spin" /> : null}{' '}
+                            {channel ? 'Save changes' : 'Add channel'}
+                        </Button>
+                    </>
+                }
+            >
+                <form id="channel-form" onSubmit={submit} className="grid gap-3.5">
+                    <div className="grid grid-cols-[1fr_130px] gap-3">
+                        <Field label="Name" required>
+                            <Input
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Ops Discord"
+                                required
+                            />
+                        </Field>
+                        <Field label="Kind">
+                            <Select value={kind} onValueChange={setKind}>
+                                <SelectTrigger aria-label="Channel type">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {['discord', 'ntfy', 'slack', 'telegram', 'webhook'].map((k) => (
+                                        <SelectItem key={k} value={k}>
+                                            {k}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    </div>
+                    <Field label={kind === 'ntfy' ? 'Topic URL' : 'Webhook URL'} hint={hints[kind]} required>
+                        <Input
+                            value={url}
+                            onChange={(e) => setUrl(e.target.value)}
+                            placeholder="https://…"
+                            required
+                            type="password"
+                            autoComplete="off"
+                        />
+                    </Field>
+                    {kind === 'telegram' ? (
+                        <Field label="Chat ID" hint="Your numeric Telegram chat ID (ask @userinfobot).">
+                            <Input
+                                value={chatId}
+                                onChange={(e) => setChatId(e.target.value)}
+                                placeholder="123456789"
+                                required
+                            />
+                        </Field>
+                    ) : null}
+                    <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+                        <div>
+                            <div className="text-[12px] font-medium">Enabled</div>
+                            <div className="text-[10.5px] text-muted-foreground">
+                                Disabled channels keep their config.
+                            </div>
+                        </div>
+                        <Switch aria-label="Enabled" checked={enabled} onCheckedChange={setEnabled} />
+                    </div>
+                    {error ? (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                        >
+                            {error}
+                        </p>
+                    ) : null}
+                </form>
+            </Modal>
+            {discardModal}
+        </>
     );
 }
 
@@ -625,80 +669,127 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
         }
     };
 
-    return (
+    const [initialSnapshot] = useState(() => JSON.stringify([name, metric, op, threshold, cooldown]));
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const isDirty = () => JSON.stringify([name, metric, op, threshold, cooldown]) !== initialSnapshot;
+    const requestClose = () => {
+        if (busy) return;
+        if (isDirty()) setConfirmDiscard(true);
+        else {
+            setConfirmDiscard(false);
+            onClose();
+        }
+    };
+
+    const discardModal = (
         <Modal
-            open
-            onOpenChange={(open) => !open && onClose()}
-            title="Add threshold rule"
-            description="Fire when a host metric crosses the limit."
+            open={confirmDiscard}
+            onOpenChange={(open) => !open && setConfirmDiscard(false)}
+            title="Discard changes?"
+            description="Your edits will be lost."
             footer={
                 <>
-                    <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" form="rule-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null} Add rule
+                    <Button onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+                    <Button
+                        variant="danger"
+                        onClick={() => {
+                            setConfirmDiscard(false);
+                            onClose();
+                        }}
+                    >
+                        Discard
                     </Button>
                 </>
             }
         >
-            <form id="rule-form" onSubmit={submit} className="grid gap-3.5">
-                <Field label="Name" required>
-                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CPU pressure" required />
-                </Field>
-                <div className="grid grid-cols-[1fr_70px_90px] gap-2">
-                    <Field label="Metric" required>
-                        <Select value={metric} onValueChange={setMetric}>
-                            <SelectTrigger aria-label="Metric">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="cpu_pct">CPU %</SelectItem>
-                                <SelectItem value="mem_pct">Memory %</SelectItem>
-                                <SelectItem value="disk_pct">Disk %</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <Field label="Comparison">
-                        <Select value={op} onValueChange={setOp}>
-                            <SelectTrigger aria-label="Comparison">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {['>', '<', '=='].map((o) => (
-                                    <SelectItem key={o} value={o}>
-                                        {o}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <Field label="Value" required>
+            <p className="text-[12px] text-muted-foreground">You have unsaved changes in this form.</p>
+        </Modal>
+    );
+
+    return (
+        <>
+            <Modal
+                open
+                onOpenChange={(open) => {
+                    if (!open) requestClose();
+                }}
+                title="Add threshold rule"
+                description="Fire when a host metric crosses the limit."
+                footer={
+                    <>
+                        <Button onClick={requestClose}>Cancel</Button>
+                        <Button variant="primary" form="rule-form" type="submit" disabled={busy}>
+                            {busy ? <Loader2 className="size-4 animate-spin" /> : null} Add rule
+                        </Button>
+                    </>
+                }
+            >
+                <form id="rule-form" onSubmit={submit} className="grid gap-3.5">
+                    <Field label="Name" required>
                         <Input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={threshold}
-                            onChange={(e) => setThreshold(e.target.value)}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="CPU pressure"
+                            required
                         />
                     </Field>
-                </div>
-                <Field label="Cooldown (minutes)" hint="Minimum gap between notifications for the same host.">
-                    <Input
-                        type="number"
-                        min={1}
-                        max={1440}
-                        value={cooldown}
-                        onChange={(e) => setCooldown(e.target.value)}
-                    />
-                </Field>
-                {error ? (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
-                    >
-                        {error}
-                    </p>
-                ) : null}
-            </form>
-        </Modal>
+                    <div className="grid grid-cols-[1fr_70px_90px] gap-2">
+                        <Field label="Metric" required>
+                            <Select value={metric} onValueChange={setMetric}>
+                                <SelectTrigger aria-label="Metric">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="cpu_pct">CPU %</SelectItem>
+                                    <SelectItem value="mem_pct">Memory %</SelectItem>
+                                    <SelectItem value="disk_pct">Disk %</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label="Comparison">
+                            <Select value={op} onValueChange={setOp}>
+                                <SelectTrigger aria-label="Comparison">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {['>', '<', '=='].map((o) => (
+                                        <SelectItem key={o} value={o}>
+                                            {o}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label="Value" required>
+                            <Input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={threshold}
+                                onChange={(e) => setThreshold(e.target.value)}
+                            />
+                        </Field>
+                    </div>
+                    <Field label="Cooldown (minutes)" hint="Minimum gap between notifications for the same host.">
+                        <Input
+                            type="number"
+                            min={1}
+                            max={1440}
+                            value={cooldown}
+                            onChange={(e) => setCooldown(e.target.value)}
+                        />
+                    </Field>
+                    {error ? (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                        >
+                            {error}
+                        </p>
+                    ) : null}
+                </form>
+            </Modal>
+            {discardModal}
+        </>
     );
 }
