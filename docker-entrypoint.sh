@@ -10,6 +10,6 @@ if [ ! -f .env ] || ! grep -q '^APP_KEY=base64:' .env; then
     ./fleet key:generate
 fi
 
-./fleet migrate
+./fleet migrate --force
 
 exec "$@"
