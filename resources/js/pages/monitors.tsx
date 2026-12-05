@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Check, type Host } from '@/lib/api';
@@ -45,7 +46,7 @@ export function MonitorsPage() {
     const [deleting, setDeleting] = useState<Check | null>(null);
     const [, setBusyId] = useState<number | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['checks'],
         queryFn: () => api.get<{ checks: Check[] }>('/api/checks'),
         refetchInterval: 15000,
@@ -105,6 +106,18 @@ export function MonitorsPage() {
     };
 
     const checks = data?.checks ?? [];
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Monitors" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>

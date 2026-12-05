@@ -211,10 +211,7 @@ export function Shell({
                                 )}
                             >
                                 <Icon
-                                    className={cn(
-                                        'size-3.5',
-                                        isActive ? 'text-foreground' : 'text-muted-foreground/70',
-                                    )}
+                                    className={cn('size-3.5', isActive ? 'text-foreground' : 'text-muted-foreground')}
                                 />
                                 <span className="flex-1">{item.label}</span>
                                 {item.to === '/incidents' && openIncidents > 0 ? (

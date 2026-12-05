@@ -48,7 +48,7 @@ export function Stat({
                 {icon ? (
                     <span
                         className={cn(
-                            'text-muted-foreground/50 [&_svg]:size-4',
+                            'text-muted-foreground [&_svg]:size-4',
                             tone === 'danger' && 'text-danger/70',
                             tone === 'accent' && 'text-accent/70',
                         )}

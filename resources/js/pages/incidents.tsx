@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { CheckCircle2, Radar, RefreshCw, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Incident } from '@/lib/api';
@@ -18,7 +19,7 @@ export function IncidentsPage() {
     const queryClient = useQueryClient();
     const [state, setState] = useState('open');
 
-    const { data, isLoading, refetch, isFetching } = useQuery({
+    const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['incidents', state],
         queryFn: () => api.get<{ incidents: Incident[] }>(`/api/incidents?state=${state}&limit=200`),
         refetchInterval: 20000,
@@ -36,6 +37,18 @@ export function IncidentsPage() {
     };
 
     const incidents = data?.incidents ?? [];
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Incidents" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>
@@ -130,7 +143,7 @@ export function IncidentsPage() {
                                     <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
                                         {incident.cause}
                                     </p>
-                                    <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground/70">
+                                    <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
                                         <span>
                                             started {clock(incident.started_at)} · {ago(incident.started_at)}
                                         </span>

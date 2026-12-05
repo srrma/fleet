@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import {
     Boxes,
     Bot,
@@ -80,7 +81,7 @@ export function AppsPage() {
     const [deleting, setDeleting] = useState<App | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['apps'],
         queryFn: () => api.get<{ apps: App[] }>('/api/apps'),
         refetchInterval: 15000,
@@ -135,6 +136,18 @@ export function AppsPage() {
             toast.error(err instanceof ApiError ? err.message : 'Could not remove app');
         }
     };
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Apps" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { EyeOff, Loader2, MoreHorizontal, Pencil, Pin, Play, RotateCw, Search, Square, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError, type Service } from '@/lib/api';
@@ -45,7 +46,7 @@ export function ServicesPage() {
     const [editing, setEditing] = useState<Service | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['services'],
         queryFn: () => api.get<{ services: Service[] }>('/api/services'),
         refetchInterval: 15000,
@@ -145,6 +146,18 @@ export function ServicesPage() {
         </DropdownMenu>
     );
 
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Services" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
+
     return (
         <div>
             <PageHeader
@@ -189,7 +202,7 @@ export function ServicesPage() {
                     </SelectContent>
                 </Select>
                 <div className="relative w-full max-w-[240px]">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/60" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
@@ -238,16 +251,16 @@ export function ServicesPage() {
                                                             <Pin className="size-2.5 text-accent" />
                                                         ) : null}
                                                         {service.hidden ? (
-                                                            <EyeOff className="size-2.5 text-muted-foreground/50" />
+                                                            <EyeOff className="size-2.5 text-muted-foreground" />
                                                         ) : null}
                                                     </div>
                                                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
                                                         <span className="truncate font-mono">{service.name}</span>
-                                                        <span className="text-muted-foreground/40">·</span>
+                                                        <span className="text-muted-foreground">·</span>
                                                         <span className="shrink-0">{service.manager}</span>
                                                         {service.enabled === null ? null : (
                                                             <>
-                                                                <span className="text-muted-foreground/40">·</span>
+                                                                <span className="text-muted-foreground">·</span>
                                                                 <span className="shrink-0">
                                                                     {service.enabled ? 'enabled' : 'disabled'}
                                                                 </span>
@@ -284,7 +297,7 @@ export function ServicesPage() {
                                                     </span>
                                                     {service.pinned ? <Pin className="size-2.5 text-accent" /> : null}
                                                     {service.hidden ? (
-                                                        <EyeOff className="size-2.5 text-muted-foreground/50" />
+                                                        <EyeOff className="size-2.5 text-muted-foreground" />
                                                     ) : null}
                                                 </div>
                                                 <div className="truncate font-mono text-[10px] text-muted-foreground">

@@ -13,7 +13,7 @@ export function Empty({
 }) {
     return (
         <div className="flex flex-col items-center justify-center px-6 py-9 text-center">
-            {icon ? <div className="mb-3 text-muted-foreground/50 [&_svg]:size-6">{icon}</div> : null}
+            {icon ? <div className="mb-3 text-muted-foreground [&_svg]:size-6">{icon}</div> : null}
             <p className="text-[13px] font-medium">{title}</p>
             {body ? <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">{body}</p> : null}
             {action ? <div className="mt-4">{action}</div> : null}

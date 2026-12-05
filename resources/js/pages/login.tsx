@@ -92,7 +92,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                     </form>
                 </div>
 
-                <p className="mt-4 text-center text-[11px] text-muted-foreground/60">Fleet 0.1</p>
+                <p className="mt-4 text-center text-[11px] text-muted-foreground">Fleet 0.1</p>
             </div>
         </div>
     );

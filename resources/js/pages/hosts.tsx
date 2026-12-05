@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { QueryError } from '@/components/query-error';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -43,7 +44,7 @@ export function HostsPage() {
     const [deleting, setDeleting] = useState<Host | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
 
-    const { data, isLoading, refetch, isFetching } = useQuery({
+    const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
         queryKey: ['hosts'],
         queryFn: () => api.get<{ hosts: Host[] }>('/api/hosts'),
         refetchInterval: 15000,
@@ -109,6 +110,18 @@ export function HostsPage() {
         }
     };
 
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Hosts" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
+
     return (
         <div>
             <PageHeader
@@ -141,7 +154,7 @@ export function HostsPage() {
 
             <div className="mb-3 flex items-center gap-2">
                 <div className="relative w-full max-w-[280px]">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/60" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
@@ -212,7 +225,7 @@ export function HostsPage() {
                                                 {host.status}
                                             </StatusBadge>
                                             <span className="truncate text-[13px] font-medium">{host.name}</span>
-                                            <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground/50" />
+                                            <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
                                         </div>
                                         <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
                                             {host.username}@{host.address}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { Bell, BellRing, Check, Gauge, Loader2, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -71,15 +72,33 @@ export function AlertsPage() {
     const [deletingChannel, setDeletingChannel] = useState<Channel | null>(null);
     const [testing, setTesting] = useState<number | null>(null);
 
-    const { data: channelsData } = useQuery({
+    const {
+        data: channelsData,
+        isLoading: channelsLoading,
+        isError: channelsError,
+        error: channelsQueryError,
+        refetch: refetchChannels,
+    } = useQuery({
         queryKey: ['channels'],
         queryFn: () => api.get<{ channels: Channel[] }>('/api/alerts/channels'),
     });
-    const { data: rulesData } = useQuery({
+    const {
+        data: rulesData,
+        isLoading: rulesLoading,
+        isError: rulesError,
+        error: rulesQueryError,
+        refetch: refetchRules,
+    } = useQuery({
         queryKey: ['rules'],
         queryFn: () => api.get<{ rules: Rule[] }>('/api/alerts/rules'),
     });
-    const { data: eventsData } = useQuery({
+    const {
+        data: eventsData,
+        isLoading: eventsLoading,
+        isError: eventsError,
+        error: eventsQueryError,
+        refetch: refetchEvents,
+    } = useQuery({
         queryKey: ['alert-events'],
         queryFn: () => api.get<{ events: AlertEvent[] }>('/api/alerts/events?limit=25'),
     });
@@ -139,6 +158,42 @@ export function AlertsPage() {
     const channels = channelsData?.channels ?? [];
     const rules = rulesData?.rules ?? [];
     const events = eventsData?.events ?? [];
+
+    const queryError = channelsError
+        ? channelsQueryError
+        : rulesError
+          ? rulesQueryError
+          : eventsError
+            ? eventsQueryError
+            : null;
+    const anyLoading = channelsLoading || rulesLoading || eventsLoading;
+    const retryAll = () => {
+        void refetchChannels();
+        void refetchRules();
+        void refetchEvents();
+    };
+
+    if (queryError) {
+        return (
+            <div>
+                <PageHeader title="Alerts" />
+                <QueryError message={queryError instanceof Error ? queryError.message : undefined} onRetry={retryAll} />
+            </div>
+        );
+    }
+
+    if (anyLoading) {
+        return (
+            <div>
+                <PageHeader title="Alerts" />
+                <div className="space-y-3">
+                    <div className="skeleton h-28 rounded-xl" />
+                    <div className="skeleton h-28 rounded-xl" />
+                    <div className="skeleton h-40 rounded-xl" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div>

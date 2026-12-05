@@ -16,7 +16,7 @@ export function Field({
         <label className={cn('grid gap-1.5', className)}>
             <span className="text-[12px] font-medium text-muted-foreground">{label}</span>
             {children}
-            {hint ? <span className="text-[11px] leading-relaxed text-muted-foreground/70">{hint}</span> : null}
+            {hint ? <span className="text-[11px] leading-relaxed text-muted-foreground">{hint}</span> : null}
         </label>
     );
 }

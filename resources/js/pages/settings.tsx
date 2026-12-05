@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryError } from '@/components/query-error';
 import { KeyRound, Loader2, LogOut, Settings2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -27,7 +28,7 @@ export function SettingsPage() {
     const [retention, setRetention] = useState<string>('');
     const [savingRetention, setSavingRetention] = useState(false);
 
-    const { data } = useQuery({
+    const { data, isError, error, refetch } = useQuery({
         queryKey: ['settings'],
         queryFn: () => api.get<SettingsData>('/api/settings'),
     });
@@ -69,6 +70,18 @@ export function SettingsPage() {
         await api.post('/api/auth/logout');
         queryClient.clear();
     };
+
+    if (isError) {
+        return (
+            <div>
+                <PageHeader title="Settings" />
+                <QueryError
+                    message={error instanceof Error ? error.message : undefined}
+                    onRetry={() => void refetch()}
+                />
+            </div>
+        );
+    }
 
     return (
         <div>
