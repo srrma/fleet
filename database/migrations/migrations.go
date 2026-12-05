@@ -11,4 +11,7 @@ var All = []db.Migration{
 	{Name: "2026_12_05_114830_create_host_samples_table", Run: createHostSamplesTable},
 	{Name: "2026_12_05_114841_create_services_table", Run: createServicesTable},
 	{Name: "2026_12_05_114848_create_service_samples_table", Run: createServiceSamplesTable},
+	{Name: "2026_12_05_115652_create_checks_table", Run: createChecksTable},
+	{Name: "2026_12_05_115708_create_check_samples_table", Run: createCheckSamplesTable},
+	{Name: "2026_12_05_115717_create_incidents_table", Run: createIncidentsTable},
 }
