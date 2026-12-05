@@ -135,37 +135,6 @@ export function MetricArea({
     );
 }
 
-export function Ring({
-    value,
-    size = 46,
-    label,
-    tone = 'accent',
-}: {
-    value: number;
-    size?: number;
-    label?: string;
-    tone?: 'accent' | 'warn' | 'danger';
-}) {
-    const color = tone === 'danger' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : 'var(--accent)';
-    const clamped = Math.max(0, Math.min(100, value));
-    return (
-        <div
-            className="relative grid shrink-0 place-items-center rounded-full"
-            style={{
-                width: size,
-                height: size,
-                background: `conic-gradient(${color} ${clamped * 3.6}deg, var(--muted) 0deg)`,
-            }}
-        >
-            <div className="grid place-items-center rounded-full bg-card" style={{ width: size - 7, height: size - 7 }}>
-                <span className="tabular text-[10.5px] font-semibold leading-none">
-                    {label ?? `${Math.round(clamped)}`}
-                </span>
-            </div>
-        </div>
-    );
-}
-
 export function UptimeBars({ samples }: { samples: { ok: number; ts: number }[] }) {
     const recent = samples.slice(-30);
     if (!recent.length) {

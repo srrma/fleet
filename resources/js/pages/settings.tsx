@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import { KeyRound, Loader2, LogOut, Settings2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Button, Card, CardHeader, Field, Input } from '@/components/ui';
 import { useTheme } from '@/components/theme';
@@ -29,7 +30,7 @@ export function SettingsPage() {
     const [savingRetention, setSavingRetention] = useState(false);
 
     const { data, isError, error, refetch } = useQuery({
-        queryKey: ['settings'],
+        queryKey: queryKeys.settings,
         queryFn: () => api.get<SettingsData>('/api/settings'),
         refetchInterval: 30000,
     });
@@ -53,7 +54,7 @@ export function SettingsPage() {
             setNext('');
             setConfirm('');
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not change password');
+            toast.error(errorText(err, 'Could not change password'));
         } finally {
             setBusy(false);
         }
@@ -64,9 +65,9 @@ export function SettingsPage() {
         try {
             await api.patch('/api/settings', { retention_days: Number(retention) });
             toast.success('Retention updated');
-            void queryClient.invalidateQueries({ queryKey: ['settings'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not save');
+            toast.error(errorText(err, 'Could not save'));
         } finally {
             setSavingRetention(false);
         }
@@ -97,7 +98,7 @@ export function SettingsPage() {
                 <Card>
                     <CardHeader title="Account" />
                     <form onSubmit={changePassword} className="grid gap-3.5 border-t border-border px-4 py-4">
-                        <Field label="Current password">
+                        <Field label="Current password" required>
                             <Input
                                 type="password"
                                 value={current}
@@ -107,7 +108,7 @@ export function SettingsPage() {
                             />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="New password">
+                            <Field label="New password" required>
                                 <Input
                                     type="password"
                                     value={next}
@@ -117,7 +118,7 @@ export function SettingsPage() {
                                     required
                                 />
                             </Field>
-                            <Field label="Confirm">
+                            <Field label="Confirm" required>
                                 <Input
                                     type="password"
                                     value={confirm}

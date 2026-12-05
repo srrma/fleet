@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { SegmentedControl } from '@/components/segmented-control';
 import {
@@ -20,7 +21,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Host, type Service } from '@/lib/api';
+import { api, type Host, type Service, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import { Badge, Button, Card, CardHeader, Empty, Modal, StatusBadge, StatusDot, Tip } from '@/components/ui';
 import { Meter } from '@/components/metrics';
@@ -63,7 +64,7 @@ function LogsModal({
     const [nonce, setNonce] = useState(0);
     const preRef = useRef<HTMLPreElement>(null);
     const { data, isFetching } = useQuery({
-        queryKey: ['logs', hostId, unit, nonce],
+        queryKey: queryKeys.logs(hostId, unit, nonce),
         queryFn: () =>
             api.get<{ lines: string[] }>(`/api/hosts/${hostId}/logs?unit=${encodeURIComponent(unit)}&lines=300`),
         staleTime: 0,
@@ -111,7 +112,7 @@ export function HostDetail() {
     const hours = ranges.find((r) => r.id === range)?.hours ?? 24;
 
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-        queryKey: ['host', String(hostId)],
+        queryKey: queryKeys.host(hostId),
         queryFn: () => api.get<{ host: Host; services: Service[] }>(`/api/hosts/${hostId}`),
         refetchInterval: 15000,
         enabled: Number.isFinite(hostId),
@@ -124,7 +125,7 @@ export function HostDetail() {
         error: samplesQueryError,
         refetch: refetchSamples,
     } = useQuery({
-        queryKey: ['host-samples', hostId, range],
+        queryKey: queryKeys.hostSamples(hostId, range),
         queryFn: () => api.get<{ samples: SampleRow[] }>(`/api/hosts/${hostId}/samples?hours=${hours}&points=180`),
         refetchInterval: 30000,
         enabled: Number.isFinite(hostId),
@@ -149,8 +150,8 @@ export function HostDetail() {
 
     const refresh = () => {
         void refetch();
-        void queryClient.invalidateQueries({ queryKey: ['host-samples', hostId] });
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.hostSamplesAll(hostId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.overview });
     };
 
     const collect = async () => {
@@ -162,7 +163,7 @@ export function HostDetail() {
             toast.success(`Collected from ${host.name}`, { id: toastId });
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Collection failed', { id: toastId });
+            toast.error(errorText(err, 'Collection failed'), { id: toastId });
         } finally {
             setCollecting(false);
         }
@@ -178,7 +179,7 @@ export function HostDetail() {
             else toast.error(result.output || `${action} failed`);
             setTimeout(refresh, 800);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Action failed');
+            toast.error(errorText(err, 'Action failed'));
         } finally {
             setActionId(null);
         }
@@ -192,7 +193,7 @@ export function HostDetail() {
             toast.success(`Deleted ${host.name}`);
             void navigate('/hosts');
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete host.');
+            toast.error(errorText(err, 'Could not delete host.'));
         } finally {
             setRemoving(false);
         }

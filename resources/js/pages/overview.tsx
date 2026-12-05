@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys } from '@/lib/query';
 import {
     Activity,
     ArrowRight,
@@ -116,7 +117,7 @@ function CheckRow({ check }: { check: Check }) {
 export function Overview() {
     const navigate = useNavigate();
     const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-        queryKey: ['overview'],
+        queryKey: queryKeys.overview,
         queryFn: () => api.get<OverviewData>('/api/overview'),
         refetchInterval: 15000,
     });

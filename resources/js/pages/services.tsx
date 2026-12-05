@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { queryKeys, useRefresh } from '@/lib/query';
 import { SegmentedControl } from '@/components/segmented-control';
 import { EyeOff, Loader2, MoreHorizontal, Pencil, Pin, Play, RotateCw, Search, Square, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Service } from '@/lib/api';
+import { api, type Service, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Badge,
@@ -38,7 +39,6 @@ const filters = [
 ];
 
 export function ServicesPage() {
-    const queryClient = useQueryClient();
     const [filter, setFilter] = useState('all');
     const [host, setHost] = useState('all');
     const [search, setSearch] = useState('');
@@ -47,7 +47,7 @@ export function ServicesPage() {
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['services'],
+        queryKey: queryKeys.services,
         queryFn: () => api.get<{ services: Service[] }>('/api/services'),
         refetchInterval: 15000,
     });
@@ -80,10 +80,7 @@ export function ServicesPage() {
         return [...map.entries()];
     }, [services]);
 
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['services'] });
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
-    };
+    const refresh = useRefresh([queryKeys.services, queryKeys.overview]);
 
     const act = async (service: Service, action: 'start' | 'stop' | 'restart') => {
         setBusyId(service.id);
@@ -95,7 +92,7 @@ export function ServicesPage() {
             else toast.error(result.output || `${action} failed`);
             setTimeout(refresh, 700);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Action failed');
+            toast.error(errorText(err, 'Action failed'));
         } finally {
             setBusyId(null);
         }
@@ -107,7 +104,7 @@ export function ServicesPage() {
             refresh();
             toast.success('Service updated');
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+            toast.error(errorText(err, 'Update failed'));
         }
     };
 
@@ -374,7 +371,7 @@ function ServiceEditModal({
             toast.success('Service updated');
             onSaved();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+            toast.error(errorText(err, 'Update failed'));
         } finally {
             setBusy(false);
         }

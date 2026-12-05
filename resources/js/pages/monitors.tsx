@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { useAddParam } from '@/lib/use-add-param';
+import { queryKeys, useRefresh } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, ApiError, type Check, type Host } from '@/lib/api';
+import { api, type Check, type Host, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/layout';
 import {
     Badge,
@@ -40,8 +41,6 @@ const typeTone: Record<string, 'accent' | 'outline' | 'warn' | 'idle'> = {
 };
 
 export function MonitorsPage() {
-    const [params, setParams] = useSearchParams();
-    const queryClient = useQueryClient();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<Check | null>(null);
     const [deleting, setDeleting] = useState<Check | null>(null);
@@ -49,25 +48,17 @@ export function MonitorsPage() {
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['checks'],
+        queryKey: queryKeys.checks,
         queryFn: () => api.get<{ checks: Check[] }>('/api/checks'),
         refetchInterval: 15000,
     });
 
-    useEffect(() => {
-        if (params.get('add') === '1') {
-            setEditing(null);
-            setFormOpen(true);
-            const next = new URLSearchParams(params);
-            next.delete('add');
-            setParams(next, { replace: true });
-        }
-    }, [params, setParams]);
+    useAddParam(() => {
+        setEditing(null);
+        setFormOpen(true);
+    });
 
-    const refresh = () => {
-        void queryClient.invalidateQueries({ queryKey: ['checks'] });
-        void queryClient.invalidateQueries({ queryKey: ['overview'] });
-    };
+    const refresh = useRefresh([queryKeys.checks, queryKeys.overview]);
 
     const run = async (check: Check) => {
         setBusyId(check.id);
@@ -80,7 +71,7 @@ export function MonitorsPage() {
             else toast.error(`${check.name} · ${result.detail}`, { id: toastId });
             setTimeout(refresh, 500);
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Monitor failed', { id: toastId });
+            toast.error(errorText(err, 'Monitor failed'), { id: toastId });
         } finally {
             setBusyId(null);
         }
@@ -91,7 +82,7 @@ export function MonitorsPage() {
             await api.patch(`/api/checks/${check.id}`, { enabled });
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+            toast.error(errorText(err, 'Update failed'));
         }
     };
 
@@ -104,7 +95,7 @@ export function MonitorsPage() {
             setDeleting(null);
             refresh();
         } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : 'Could not delete monitor.');
+            toast.error(errorText(err, 'Could not delete monitor.'));
         } finally {
             setRemoving(false);
         }
@@ -306,7 +297,7 @@ function CheckFormModal({
     onSaved: () => void;
 }) {
     const { data: hosts } = useQuery({
-        queryKey: ['hosts'],
+        queryKey: queryKeys.hosts,
         queryFn: () => api.get<{ hosts: Host[] }>('/api/hosts'),
     });
     const [draft, setDraft] = useState({
@@ -349,170 +340,215 @@ function CheckFormModal({
             toast.success(check ? 'Monitor updated' : 'Monitor created');
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not save monitor.');
+            setError(errorText(err, 'Could not save monitor.'));
         } finally {
             setBusy(false);
         }
     };
 
-    return (
-        <Modal
-            open
-            onOpenChange={(open) => !open && onClose()}
-            title={check ? `Edit ${check.name}` : 'Add monitor'}
+    const [initialDraft] = useState(() => draft);
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const isDirty = () => JSON.stringify(draft) !== JSON.stringify(initialDraft);
+    const requestClose = () => {
+        if (busy) return;
+        if (isDirty()) setConfirmDiscard(true);
+        else onClose();
+    };
 
-            wide
+    const discardModal = (
+        <Modal
+            open={confirmDiscard}
+            onOpenChange={(open) => !open && setConfirmDiscard(false)}
+            title="Discard changes?"
+            description="Your edits will be lost."
             footer={
                 <>
-                    <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" form="check-form" type="submit" disabled={busy}>
-                        {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                        {check ? 'Save changes' : 'Add monitor'}
+                    <Button onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+                    <Button
+                        variant="danger"
+                        onClick={() => {
+                            setConfirmDiscard(false);
+                            onClose();
+                        }}
+                    >
+                        Discard
                     </Button>
                 </>
             }
         >
-            <form id="check-form" onSubmit={submit} className="grid gap-3.5">
-                <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name">
-                        <Input
-                            value={draft.name}
-                            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                            placeholder="Public site"
-                            required
-                        />
-                    </Field>
-                    <Field label="Type">
-                        <Select
-                            value={draft.type}
-                            onValueChange={(v) => setDraft({ ...draft, type: v as Check['type'] })}
-                        >
-                            <SelectTrigger aria-label="Check type">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {['http', 'tcp', 'dns', 'cert', 'ping'].map((t) => (
-                                    <SelectItem key={t} value={t}>
-                                        {t}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                </div>
-                <Field label="Target" hint={hints[draft.type]}>
-                    <Input
-                        value={draft.target}
-                        onChange={(e) => setDraft({ ...draft, target: e.target.value })}
-                        required
-                    />
-                </Field>
+            <p className="text-[12px] text-muted-foreground">You have unsaved changes in this form.</p>
+        </Modal>
+    );
 
-                {draft.type === 'ping' ? (
-                    <Field label="Run ping from host">
-                        <Select
-                            value={draft.host_id ? String(draft.host_id) : ''}
-                            onValueChange={(v) => setDraft({ ...draft, host_id: v ? Number(v) : null })}
-                            required
-                        >
-                            <SelectTrigger aria-label="Run ping from host">
-                                <SelectValue placeholder="Select a host…" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {(hosts?.hosts ?? []).map((h) => (
-                                    <SelectItem key={h.id} value={String(h.id)}>
-                                        {h.name} · {h.address}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                ) : null}
+    return (
+        <>
+            <Modal
+                open
+                onOpenChange={(open) => {
+                    if (!open) requestClose();
+                }}
+                title={check ? `Edit ${check.name}` : 'Add monitor'}
+                description="How this monitor checks its target."
 
-                {draft.type === 'http' ? (
+                wide
+                footer={
                     <>
-                        <div className="grid grid-cols-[120px_1fr] gap-3">
-                            <Field label="Method">
-                                <Select value={draft.method} onValueChange={(v) => setDraft({ ...draft, method: v })}>
-                                    <SelectTrigger aria-label="Method">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="GET">GET</SelectItem>
-                                        <SelectItem value="HEAD">HEAD</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                            <Field label="Accepted statuses" hint="Comma separated. Blank accepts 2xx and 3xx.">
-                                <Input
-                                    value={draft.expect_status}
-                                    onChange={(e) => setDraft({ ...draft, expect_status: e.target.value })}
-                                    placeholder="200, 204"
-                                />
-                            </Field>
-                        </div>
-                        <Field label="Response must contain">
+                        <Button onClick={requestClose}>Cancel</Button>
+                        <Button variant="primary" form="check-form" type="submit" disabled={busy}>
+                            {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                            {check ? 'Save changes' : 'Add monitor'}
+                        </Button>
+                    </>
+                }
+            >
+                <form id="check-form" onSubmit={submit} className="grid gap-3.5">
+                    <div className="grid grid-cols-[1fr_130px] gap-3">
+                        <Field label="Name" required>
                             <Input
-                                value={draft.expect_body}
-                                onChange={(e) => setDraft({ ...draft, expect_body: e.target.value })}
-                                placeholder="ok"
+                                value={draft.name}
+                                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                                placeholder="Public site"
+                                required
                             />
                         </Field>
-                    </>
-                ) : null}
-
-                {draft.type === 'cert' ? (
-                    <Field label="Warn when fewer than" hint="Days before expiry. Shown in the check detail.">
-                        <Input
-                            value={draft.expect_status}
-                            onChange={(e) => setDraft({ ...draft, expect_status: e.target.value })}
-                            placeholder="14"
-                        />
-                    </Field>
-                ) : null}
-
-                <div className="grid grid-cols-2 gap-3">
-                    <Field label="Interval (seconds)">
-                        <Input
-                            type="number"
-                            min={10}
-                            max={3600}
-                            value={draft.interval_s || ''}
-                            onChange={(e) => setDraft({ ...draft, interval_s: Number(e.target.value) })}
-                        />
-                    </Field>
-                    <Field label="Timeout (seconds)">
-                        <Input
-                            type="number"
-                            min={2}
-                            max={60}
-                            value={draft.timeout_s || ''}
-                            onChange={(e) => setDraft({ ...draft, timeout_s: Number(e.target.value) })}
-                        />
-                    </Field>
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                    <div>
-                        <div className="text-[12px] font-medium">Enabled</div>
-                        <div className="text-[10.5px] text-muted-foreground">Paused monitors keep their history.</div>
+                        <Field label="Type" required>
+                            <Select
+                                value={draft.type}
+                                onValueChange={(v) => setDraft({ ...draft, type: v as Check['type'] })}
+                            >
+                                <SelectTrigger aria-label="Check type">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {['http', 'tcp', 'dns', 'cert', 'ping'].map((t) => (
+                                        <SelectItem key={t} value={t}>
+                                            {t}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
                     </div>
-                    <Switch
-                        aria-label="Enabled"
-                        checked={draft.enabled}
-                        onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
-                    />
-                </div>
+                    <Field label="Target" hint={hints[draft.type]} required>
+                        <Input
+                            value={draft.target}
+                            onChange={(e) => setDraft({ ...draft, target: e.target.value })}
+                            required
+                        />
+                    </Field>
 
-                {error ? (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
-                    >
-                        {error}
-                    </p>
-                ) : null}
-            </form>
-        </Modal>
+                    {draft.type === 'ping' ? (
+                        <Field label="Run ping from host">
+                            <Select
+                                value={draft.host_id ? String(draft.host_id) : ''}
+                                onValueChange={(v) => setDraft({ ...draft, host_id: v ? Number(v) : null })}
+                                required
+                            >
+                                <SelectTrigger aria-label="Run ping from host">
+                                    <SelectValue placeholder="Select a host…" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {(hosts?.hosts ?? []).map((h) => (
+                                        <SelectItem key={h.id} value={String(h.id)}>
+                                            {h.name} · {h.address}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    ) : null}
+
+                    {draft.type === 'http' ? (
+                        <>
+                            <div className="grid grid-cols-[120px_1fr] gap-3">
+                                <Field label="Method">
+                                    <Select
+                                        value={draft.method}
+                                        onValueChange={(v) => setDraft({ ...draft, method: v })}
+                                    >
+                                        <SelectTrigger aria-label="Method">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="GET">GET</SelectItem>
+                                            <SelectItem value="HEAD">HEAD</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field label="Accepted statuses" hint="Comma separated. Blank accepts 2xx and 3xx.">
+                                    <Input
+                                        value={draft.expect_status}
+                                        onChange={(e) => setDraft({ ...draft, expect_status: e.target.value })}
+                                        placeholder="200, 204"
+                                    />
+                                </Field>
+                            </div>
+                            <Field label="Response must contain">
+                                <Input
+                                    value={draft.expect_body}
+                                    onChange={(e) => setDraft({ ...draft, expect_body: e.target.value })}
+                                    placeholder="ok"
+                                />
+                            </Field>
+                        </>
+                    ) : null}
+
+                    {draft.type === 'cert' ? (
+                        <Field label="Warn when fewer than" hint="Days before expiry. Shown in the check detail.">
+                            <Input
+                                value={draft.expect_status}
+                                onChange={(e) => setDraft({ ...draft, expect_status: e.target.value })}
+                                placeholder="14"
+                            />
+                        </Field>
+                    ) : null}
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Interval (seconds)">
+                            <Input
+                                type="number"
+                                min={10}
+                                max={3600}
+                                value={draft.interval_s || ''}
+                                onChange={(e) => setDraft({ ...draft, interval_s: Number(e.target.value) })}
+                            />
+                        </Field>
+                        <Field label="Timeout (seconds)">
+                            <Input
+                                type="number"
+                                min={2}
+                                max={60}
+                                value={draft.timeout_s || ''}
+                                onChange={(e) => setDraft({ ...draft, timeout_s: Number(e.target.value) })}
+                            />
+                        </Field>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+                        <div>
+                            <div className="text-[12px] font-medium">Enabled</div>
+                            <div className="text-[10.5px] text-muted-foreground">
+                                Paused monitors keep their history.
+                            </div>
+                        </div>
+                        <Switch
+                            aria-label="Enabled"
+                            checked={draft.enabled}
+                            onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
+                        />
+                    </div>
+
+                    {error ? (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger-fg"
+                        >
+                            {error}
+                        </p>
+                    ) : null}
+                </form>
+            </Modal>
+            {discardModal}
+        </>
     );
 }

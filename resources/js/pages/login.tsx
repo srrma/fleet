@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { Button, Field, Input } from '@/components/ui';
 
 export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDone: () => void }) {
@@ -22,7 +22,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
             await api.post(setupRequired ? '/api/auth/setup' : '/api/auth/login', { username, password });
             onDone();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not sign in.');
+            setError(errorText(err, 'Could not sign in.'));
         } finally {
             setBusy(false);
         }
@@ -49,7 +49,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                     ) : null}
 
                     <form onSubmit={submit} className="mt-4 space-y-3.5">
-                        <Field label="Username">
+                        <Field label="Username" required>
                             <Input
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
@@ -58,7 +58,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                                 required
                             />
                         </Field>
-                        <Field label="Password">
+                        <Field label="Password" required>
                             <Input
                                 type="password"
                                 value={password}
