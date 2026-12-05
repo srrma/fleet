@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"strings"
 
 	"app/alerts"
 	"app/models"
@@ -54,8 +55,12 @@ func (e *Engine) evaluateThresholds(ctx context.Context, host *models.Host, samp
 			metricName = rule.Metric
 		}
 		title := fmt.Sprintf("\U0001F7E0 %s %s %.1f%%", host.Name, metricName, value)
-		message := fmt.Sprintf("Value: %.1f%% (threshold %s %s%%)\nDashboard: %s\nAction: SSH in and investigate (free space / top processes).",
-			value, rule.Op, formatThreshold(rule.Threshold), e.dashboardURL)
+		lines := []string{fmt.Sprintf("Value: %.1f%% (threshold %s %s%%)", value, rule.Op, formatThreshold(rule.Threshold))}
+		if e.dashboardURL != "" {
+			lines = append(lines, "Dashboard: "+e.dashboardURL)
+		}
+		lines = append(lines, "Action: SSH in and investigate (free space / top processes).")
+		message := strings.Join(lines, "\n")
 
 		e.dispatchAlert(ctx, title, message, &rule.ID)
 

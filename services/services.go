@@ -47,7 +47,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		SampleInterval: time.Duration(env.Int("SAMPLE_MS", 10_000)) * time.Millisecond,
 		CheckTick:      time.Duration(env.Int("CHECK_TICK_MS", 5_000)) * time.Millisecond,
 		RetentionDays:  env.Int("RETENTION_DAYS", 14),
-		DashboardURL:   env.String("DASHBOARD_URL", "https://home.usrarama.eu.org/"),
+		DashboardURL:   env.String("DASHBOARD_URL", ""),
 	}
 
 	hub := events.NewHub()

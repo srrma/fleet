@@ -544,7 +544,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                         <Input
                             value={draft.url}
                             onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-                            placeholder="https://files.usrarama.eu.org/"
+                            placeholder="https://example.com/"
                             type="url"
                         />
                     </Field>

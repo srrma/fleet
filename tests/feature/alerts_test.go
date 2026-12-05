@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 
 	"app/alerts"
 	"app/database/factories"
@@ -103,7 +104,7 @@ func TestIncidentAlertsDownRecoveredAndCooldown(t *testing.T) {
 	}))
 	defer flap.Close()
 
-	client := tests.New(t)
+	client := tests.New(t, laraveltest.Env(map[string]string{"DASHBOARD_URL": "https://home.usrarama.eu.org/"}))
 	client.Create(factories.AlertChannel, func(ch *models.AlertChannel) {
 		ch.Name = "ops"
 		ch.Kind = "discord"

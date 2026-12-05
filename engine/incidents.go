@@ -120,9 +120,11 @@ func (e *Engine) alertIncidentOpen(ctx context.Context, incident *models.Inciden
 	lines = append(lines,
 		"Cause: "+detail,
 		"Since: "+fmtClock(date.Now(ctx)),
-		"Dashboard: "+e.dashboardURL,
-		"Action: "+actionFor(check, incident.Kind),
 	)
+	if e.dashboardURL != "" {
+		lines = append(lines, "Dashboard: "+e.dashboardURL)
+	}
+	lines = append(lines, "Action: "+actionFor(check, incident.Kind))
 
 	now := date.Now(ctx).Unix()
 	key := alertKey(incident)
