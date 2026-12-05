@@ -169,7 +169,9 @@ export function MonitorsPage() {
                             <div className="flex items-start gap-2.5">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <span className="truncate text-[12.5px] font-medium">{check.name}</span>
+                                        <span className="truncate text-[12.5px] font-medium" title={check.name}>
+                                            {check.name}
+                                        </span>
                                         <Badge tone={typeTone[check.type]}>{check.type}</Badge>
                                         {check.enabled ? (
                                             <StatusBadge
@@ -191,7 +193,10 @@ export function MonitorsPage() {
                                             <Badge tone="outline">Paused</Badge>
                                         )}
                                     </div>
-                                    <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                                    <div
+                                        className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground"
+                                        title={check.target}
+                                    >
                                         {check.target}
                                     </div>
                                 </div>

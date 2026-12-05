@@ -64,12 +64,22 @@ export function ActivityPage() {
                                 <div className="text-[10.5px] text-muted-foreground">
                                     <RelTime ts={entry.ts} className="tabular" />
                                 </div>
-                                <span className="truncate text-[11.5px]">{entry.user}</span>
-                                <span className="truncate font-mono text-[10.5px] text-muted-foreground">
+                                <span className="truncate text-[11.5px]" title={entry.user}>
+                                    {entry.user}
+                                </span>
+                                <span
+                                    className="truncate font-mono text-[10.5px] text-muted-foreground"
+                                    title={entry.action}
+                                >
                                     {entry.action}
                                 </span>
-                                <span className="truncate text-[11.5px]">{entry.target || '—'}</span>
-                                <span className="truncate text-[10.5px] text-muted-foreground">
+                                <span className="truncate text-[11.5px]" title={entry.target || undefined}>
+                                    {entry.target || '—'}
+                                </span>
+                                <span
+                                    className="truncate text-[10.5px] text-muted-foreground"
+                                    title={entry.detail || undefined}
+                                >
                                     {entry.detail || '—'}
                                 </span>
                                 <span className="truncate font-mono text-[9.5px] text-muted-foreground">

@@ -425,7 +425,10 @@ export function HostDetail() {
                                             <StatusDot tone={tone === 'idle' ? 'idle' : tone} />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="truncate text-[12px] font-medium">
+                                                    <span
+                                                        className="truncate text-[12px] font-medium"
+                                                        title={service.label}
+                                                    >
                                                         {service.label}
                                                     </span>
                                                     {service.pinned ? <Badge tone="accent">pinned</Badge> : null}
@@ -519,7 +522,9 @@ export function HostDetail() {
                             ].map(([term, value]) => (
                                 <div key={term} className="flex items-baseline justify-between gap-3">
                                     <dt className="shrink-0 text-muted-foreground">{term}</dt>
-                                    <dd className="truncate text-right font-medium">{value}</dd>
+                                    <dd className="truncate text-right font-medium" title={value}>
+                                        {value}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>

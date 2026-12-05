@@ -31,6 +31,7 @@ export function SettingsPage() {
     const { data, isError, error, refetch } = useQuery({
         queryKey: ['settings'],
         queryFn: () => api.get<SettingsData>('/api/settings'),
+        refetchInterval: 30000,
     });
 
     const savedRetention = data?.retention_days;
@@ -225,7 +226,9 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
     return (
         <div className="flex items-baseline justify-between gap-3 text-[11.5px]">
             <span className="text-muted-foreground">{label}</span>
-            <span className={mono ? 'truncate font-mono text-[10.5px]' : 'truncate'}>{value}</span>
+            <span className={mono ? 'truncate font-mono text-[10.5px]' : 'truncate'} title={value}>
+                {value}
+            </span>
         </div>
     );
 }

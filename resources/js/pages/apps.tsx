@@ -224,7 +224,10 @@ export function AppsPage() {
                                 )}
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <h2 className="truncate text-[13px] font-semibold tracking-[-0.01em]">
+                                        <h2
+                                            className="truncate text-[13px] font-semibold tracking-[-0.01em]"
+                                            title={app.name}
+                                        >
                                             {app.name}
                                         </h2>
                                         <StatusBadge tone={appTone(app.state)}>{statusLabel(app.state)}</StatusBadge>
@@ -278,7 +281,10 @@ export function AppsPage() {
                                                           : 'bg-muted-foreground/40',
                                                 )}
                                             />
-                                            <span className="min-w-0 flex-1 truncate text-[11.5px]">
+                                            <span
+                                                className="min-w-0 flex-1 truncate text-[11.5px]"
+                                                title={service.label}
+                                            >
                                                 {service.label}
                                             </span>
                                             <span className="truncate text-[10px] text-muted-foreground">
@@ -545,7 +551,10 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
                                                 onChange={() => toggle(service.id)}
                                                 className="size-3.5 accent-[var(--accent)]"
                                             />
-                                            <span className="min-w-0 flex-1 truncate text-[11.5px]">
+                                            <span
+                                                className="min-w-0 flex-1 truncate text-[11.5px]"
+                                                title={service.label}
+                                            >
                                                 {service.label}
                                             </span>
                                             <span className="truncate font-mono text-[9.5px] text-muted-foreground">

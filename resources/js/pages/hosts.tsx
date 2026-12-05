@@ -190,6 +190,7 @@ export function HostsPage() {
 
                     {isLoading ? (
                         <div className="space-y-2 p-4">
+                            <div className="skeleton h-9 rounded-lg" />
                             {Array.from({ length: 3 }).map((_, i) => (
                                 <div key={i} className="skeleton h-12 rounded-lg" />
                             ))}
@@ -232,7 +233,9 @@ export function HostsPage() {
                                             >
                                                 {statusLabel(host.status)}
                                             </StatusBadge>
-                                            <span className="truncate text-[13px] font-medium">{host.name}</span>
+                                            <span className="truncate text-[13px] font-medium" title={host.name}>
+                                                {host.name}
+                                            </span>
                                             <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
                                         </div>
                                         <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
@@ -268,7 +271,9 @@ export function HostsPage() {
                                     className="hidden cursor-pointer grid-cols-[minmax(180px,1.4fr)_110px_120px_100px_90px_90px_120px_36px] items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-muted/25 lg:grid"
                                 >
                                     <div className="min-w-0">
-                                        <div className="truncate text-[12.5px] font-medium">{host.name}</div>
+                                        <div className="truncate text-[12.5px] font-medium" title={host.name}>
+                                            {host.name}
+                                        </div>
                                         <div className="truncate font-mono text-[10px] text-muted-foreground">
                                             {host.username}@{host.address}
                                             {host.port !== 22 ? `:${host.port}` : ''}

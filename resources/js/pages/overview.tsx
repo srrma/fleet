@@ -35,7 +35,9 @@ function HostCard({ host }: { host: Host }) {
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
                         <StatusDot tone={tone} />
-                        <span className="truncate text-[13px] font-medium tracking-[-0.01em]">{host.name}</span>
+                        <span className="truncate text-[13px] font-medium tracking-[-0.01em]" title={host.name}>
+                            {host.name}
+                        </span>
                         {host.tags.slice(0, 2).map((tag) => (
                             <Badge key={tag} tone="outline" className="hidden sm:inline-flex">
                                 {tag}
@@ -77,7 +79,10 @@ function HostCard({ host }: { host: Host }) {
             </div>
 
             {host.last_error ? (
-                <p className="mt-3 truncate rounded-md bg-danger-soft px-2 py-1 text-[10px] text-danger">
+                <p
+                    className="mt-3 truncate rounded-md bg-danger-soft px-2 py-1 text-[10px] text-danger-fg"
+                    title={host.last_error ?? undefined}
+                >
                     {host.last_error}
                 </p>
             ) : null}
@@ -91,8 +96,12 @@ function CheckRow({ check }: { check: Check }) {
         <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-0">
             <StatusDot tone={tone} />
             <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-medium">{check.name}</div>
-                <div className="truncate font-mono text-[10px] text-muted-foreground">{check.target}</div>
+                <div className="truncate text-[12px] font-medium" title={check.name}>
+                    {check.name}
+                </div>
+                <div className="truncate font-mono text-[10px] text-muted-foreground" title={check.target}>
+                    {check.target}
+                </div>
             </div>
             <div className="hidden w-24 sm:block">
                 <UptimeBars samples={check.heartbeats ?? []} />
@@ -348,7 +357,9 @@ export function Overview() {
                                         className="flex items-center gap-2.5 border-b border-border/60 px-4 py-2.5 last:border-0"
                                     >
                                         <Boxes className="size-3.5 text-muted-foreground" />
-                                        <span className="min-w-0 flex-1 truncate text-[12px]">{app.name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-[12px]" title={app.name}>
+                                            {app.name}
+                                        </span>
                                         <ArrowRight className="size-3 text-muted-foreground/30" />
                                     </div>
                                 ))

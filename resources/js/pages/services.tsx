@@ -185,7 +185,7 @@ export function ServicesPage() {
             <div className="mb-3 flex flex-wrap items-center gap-2">
                 <SegmentedControl label="Filter by state" options={filters} value={filter} onChange={setFilter} />
                 <Select value={host} onValueChange={setHost}>
-                    <SelectTrigger className="h-8 w-[150px]" aria-label="Filter by host">
+                    <SelectTrigger className="h-9 w-[150px]" aria-label="Filter by host">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -259,7 +259,9 @@ export function ServicesPage() {
                                                         ) : null}
                                                     </div>
                                                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                                                        <span className="truncate font-mono">{service.name}</span>
+                                                        <span className="truncate font-mono" title={service.name}>
+                                                            {service.name}
+                                                        </span>
                                                         <span className="text-muted-foreground">·</span>
                                                         <span className="shrink-0">{service.manager}</span>
                                                         {service.enabled === null ? null : (
@@ -296,7 +298,10 @@ export function ServicesPage() {
                                         >
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-1.5">
-                                                    <span className="truncate text-[12px] font-medium">
+                                                    <span
+                                                        className="truncate text-[12px] font-medium"
+                                                        title={service.label}
+                                                    >
                                                         {service.label}
                                                     </span>
                                                     {service.pinned ? <Pin className="size-2.5 text-accent" /> : null}

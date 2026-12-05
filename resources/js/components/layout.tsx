@@ -61,7 +61,7 @@ export function Shell({
     const { data: overview } = useQuery({
         queryKey: ['overview'],
         queryFn: () => api.get<Overview>('/api/overview'),
-        refetchInterval: 30000,
+        refetchInterval: 15000,
     });
 
     useEffect(() => {
@@ -143,7 +143,7 @@ export function Shell({
                 <div className="text-[13px] font-semibold tracking-[-0.01em]">Fleet</div>
                 <button
                     onClick={closeMobile}
-                    className="ml-auto rounded-md p-1 text-muted-foreground md:hidden"
+                    className="ml-auto grid size-9 place-items-center rounded-md text-muted-foreground md:hidden"
                     aria-label="Close navigation"
                 >
                     <X className="size-4" />
@@ -153,7 +153,7 @@ export function Shell({
             <div className="px-2.5 pb-3">
                 <button
                     onClick={() => setPaletteOpen(true)}
-                    className="flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted"
+                    className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted"
                 >
                     <Search className="size-3.5" />
                     <span className="flex-1 text-left">Search</span>
@@ -176,7 +176,7 @@ export function Shell({
                                 to={item.to}
                                 end={item.end}
                                 className={cn(
-                                    'group flex h-8 items-center gap-2.5 rounded-lg px-2 text-[12.5px] transition-colors',
+                                    'group flex h-9 items-center gap-2.5 rounded-lg px-2 text-[12.5px] transition-colors',
                                     isActive
                                         ? 'bg-muted text-foreground'
                                         : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -216,7 +216,10 @@ export function Shell({
                         <span className="grid size-6 place-items-center rounded-md bg-accent-soft text-[11px] font-semibold text-accent">
                             {user.username.slice(0, 1).toUpperCase()}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium">
+                        <span
+                            className="min-w-0 flex-1 truncate text-left text-[12px] font-medium"
+                            title={user.username}
+                        >
                             {user.username}
                         </span>
                         <ChevronsUpDown className="size-3.5 text-muted-foreground" />
@@ -256,7 +259,7 @@ export function Shell({
                         <button
                             ref={mobileTriggerRef}
                             onClick={() => setMobileOpen(true)}
-                            className="rounded-md p-1.5 text-muted-foreground md:hidden"
+                            className="grid size-9 place-items-center rounded-md text-muted-foreground md:hidden"
                             aria-label="Open navigation"
                             aria-expanded={mobileOpen}
                             aria-controls="mobile-nav"
