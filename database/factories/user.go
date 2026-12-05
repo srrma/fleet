@@ -6,15 +6,10 @@ import (
 	"app/models"
 )
 
+// User creates a user whose password is "password".
 var User = factory.New(func(fake *factory.Faker) models.User {
 	return models.User{
-		Name:            fake.Name(),
-		Email:           fake.Unique().Email(),
-		EmailVerifiedAt: new(fake.Now()),
-		Password:        fake.Password(),
+		Username: fake.Unique().UserName(),
+		Password: fake.Password(),
 	}
 })
-
-func Unverified(_ *factory.Faker, user *models.User) {
-	user.EmailVerifiedAt = nil
-}
