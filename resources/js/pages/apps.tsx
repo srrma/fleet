@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { useAddParam } from '@/lib/use-add-param';
 import { queryKeys, useRefresh } from '@/lib/query';
 import { statusLabel, countLabel } from '@/lib/format';
 import {
@@ -85,7 +85,6 @@ type Draft = {
 };
 
 export function AppsPage() {
-    const [params, setParams] = useSearchParams();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<App | null>(null);
     const [deleting, setDeleting] = useState<App | null>(null);
@@ -99,15 +98,10 @@ export function AppsPage() {
         refetchInterval: 15000,
     });
 
-    useEffect(() => {
-        if (params.get('add') === '1') {
-            setEditing(null);
-            setFormOpen(true);
-            const next = new URLSearchParams(params);
-            next.delete('add');
-            setParams(next, { replace: true });
-        }
-    }, [params, setParams]);
+    useAddParam(() => {
+        setEditing(null);
+        setFormOpen(true);
+    });
 
     const refresh = useRefresh([queryKeys.apps, queryKeys.services, queryKeys.overview]);
 
@@ -462,7 +456,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
             open
             onOpenChange={(open) => !open && onClose()}
             title={app ? `Edit ${app.name}` : 'Add app'}
-            description="Services start in order, top to bottom."
+            description="Group services to start and stop them together."
             wide
             footer={
                 <>
@@ -476,7 +470,7 @@ function AppFormModal({ app, onClose, onSaved }: { app: App | null; onClose: () 
         >
             <form id="app-form" onSubmit={submit} className="grid gap-3.5">
                 <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name">
+                    <Field label="Name" required>
                         <Input
                             value={draft.name}
                             onChange={(e) => setDraft({ ...draft, name: e.target.value })}

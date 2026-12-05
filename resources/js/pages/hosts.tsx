@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { QueryError } from '@/components/query-error';
+import { useAddParam } from '@/lib/use-add-param';
 import { queryKeys } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ChevronRight,
@@ -37,7 +38,6 @@ import { Sparkline } from '@/components/charts';
 import { uptime, statusLabel, countLabel } from '@/lib/format';
 
 export function HostsPage() {
-    const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [search, setSearch] = useState('');
@@ -53,15 +53,10 @@ export function HostsPage() {
         refetchInterval: 15000,
     });
 
-    useEffect(() => {
-        if (params.get('add') === '1') {
-            setEditing(null);
-            setFormOpen(true);
-            const next = new URLSearchParams(params);
-            next.delete('add');
-            setParams(next, { replace: true });
-        }
-    }, [params, setParams]);
+    useAddParam(() => {
+        setEditing(null);
+        setFormOpen(true);
+    });
 
     const hosts = useMemo(() => {
         const list = data?.hosts ?? [];

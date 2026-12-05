@@ -98,7 +98,7 @@ export function SettingsPage() {
                 <Card>
                     <CardHeader title="Account" />
                     <form onSubmit={changePassword} className="grid gap-3.5 border-t border-border px-4 py-4">
-                        <Field label="Current password">
+                        <Field label="Current password" required>
                             <Input
                                 type="password"
                                 value={current}
@@ -108,7 +108,7 @@ export function SettingsPage() {
                             />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="New password">
+                            <Field label="New password" required>
                                 <Input
                                     type="password"
                                     value={next}
@@ -118,7 +118,7 @@ export function SettingsPage() {
                                     required
                                 />
                             </Field>
-                            <Field label="Confirm">
+                            <Field label="Confirm" required>
                                 <Input
                                     type="password"
                                     value={confirm}

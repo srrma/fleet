@@ -517,6 +517,7 @@ function ChannelModal({
             open
             onOpenChange={(open) => !open && onClose()}
             title={channel ? 'Edit channel' : 'Add alert channel'}
+            description="Where incidents and threshold alerts are delivered."
             footer={
                 <>
                     <Button onClick={onClose}>Cancel</Button>
@@ -529,7 +530,7 @@ function ChannelModal({
         >
             <form id="channel-form" onSubmit={submit} className="grid gap-3.5">
                 <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name">
+                    <Field label="Name" required>
                         <Input
                             value={name}
                             onChange={(e) => setName(e.target.value)}
@@ -552,7 +553,7 @@ function ChannelModal({
                         </Select>
                     </Field>
                 </div>
-                <Field label={kind === 'ntfy' ? 'Topic URL' : 'Webhook URL'} hint={hints[kind]}>
+                <Field label={kind === 'ntfy' ? 'Topic URL' : 'Webhook URL'} hint={hints[kind]} required>
                     <Input
                         value={url}
                         onChange={(e) => setUrl(e.target.value)}
@@ -628,7 +629,8 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
         <Modal
             open
             onOpenChange={(open) => !open && onClose()}
-            title="New threshold rule"
+            title="Add threshold rule"
+            description="Fire when a host metric crosses the limit."
             footer={
                 <>
                     <Button onClick={onClose}>Cancel</Button>
@@ -639,11 +641,11 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
             }
         >
             <form id="rule-form" onSubmit={submit} className="grid gap-3.5">
-                <Field label="Name">
+                <Field label="Name" required>
                     <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CPU pressure" required />
                 </Field>
                 <div className="grid grid-cols-[1fr_70px_90px] gap-2">
-                    <Field label="Metric">
+                    <Field label="Metric" required>
                         <Select value={metric} onValueChange={setMetric}>
                             <SelectTrigger aria-label="Metric">
                                 <SelectValue />
@@ -669,7 +671,7 @@ function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
                             </SelectContent>
                         </Select>
                     </Field>
-                    <Field label="Value">
+                    <Field label="Value" required>
                         <Input
                             type="number"
                             min={0}

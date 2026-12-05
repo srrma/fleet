@@ -92,6 +92,7 @@ export function HostFormModal({
             open={open}
             onOpenChange={onOpenChange}
             title={host ? `Edit ${host.name}` : 'Add host'}
+            description="SSH connection and collection details for this host."
 
             footer={
                 <>
@@ -105,7 +106,7 @@ export function HostFormModal({
         >
             <form id="host-form" onSubmit={submit} className="grid gap-3.5">
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Name">
+                    <Field label="Name" required>
                         <Input
                             value={draft.name}
                             onChange={set('name')}
@@ -114,15 +115,15 @@ export function HostFormModal({
                             pattern="[A-Za-z0-9-]+"
                         />
                     </Field>
-                    <Field label="SSH user">
+                    <Field label="SSH user" required>
                         <Input value={draft.username} onChange={set('username')} placeholder="root" required />
                     </Field>
                 </div>
-                <Field label="Address" hint="Tailscale IP, hostname, or public address.">
+                <Field label="Address" hint="Tailscale IP, hostname, or public address." required>
                     <Input value={draft.address} onChange={set('address')} placeholder="100.x.y.z" required />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Port">
+                    <Field label="Port" required>
                         <Input value={draft.port} onChange={set('port')} type="number" min={1} max={65535} required />
                     </Field>
                     <Field

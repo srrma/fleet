@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { QueryError } from '@/components/query-error';
+import { useAddParam } from '@/lib/use-add-param';
 import { queryKeys, useRefresh } from '@/lib/query';
 import { RelTime } from '@/components/rel-time';
 import { Loader2, MoreHorizontal, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
@@ -41,7 +41,6 @@ const typeTone: Record<string, 'accent' | 'outline' | 'warn' | 'idle'> = {
 };
 
 export function MonitorsPage() {
-    const [params, setParams] = useSearchParams();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<Check | null>(null);
     const [deleting, setDeleting] = useState<Check | null>(null);
@@ -54,15 +53,10 @@ export function MonitorsPage() {
         refetchInterval: 15000,
     });
 
-    useEffect(() => {
-        if (params.get('add') === '1') {
-            setEditing(null);
-            setFormOpen(true);
-            const next = new URLSearchParams(params);
-            next.delete('add');
-            setParams(next, { replace: true });
-        }
-    }, [params, setParams]);
+    useAddParam(() => {
+        setEditing(null);
+        setFormOpen(true);
+    });
 
     const refresh = useRefresh([queryKeys.checks, queryKeys.overview]);
 
@@ -357,6 +351,7 @@ function CheckFormModal({
             open
             onOpenChange={(open) => !open && onClose()}
             title={check ? `Edit ${check.name}` : 'Add monitor'}
+            description="How this monitor checks its target."
 
             wide
             footer={
@@ -371,7 +366,7 @@ function CheckFormModal({
         >
             <form id="check-form" onSubmit={submit} className="grid gap-3.5">
                 <div className="grid grid-cols-[1fr_130px] gap-3">
-                    <Field label="Name">
+                    <Field label="Name" required>
                         <Input
                             value={draft.name}
                             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -379,7 +374,7 @@ function CheckFormModal({
                             required
                         />
                     </Field>
-                    <Field label="Type">
+                    <Field label="Type" required>
                         <Select
                             value={draft.type}
                             onValueChange={(v) => setDraft({ ...draft, type: v as Check['type'] })}
@@ -397,7 +392,7 @@ function CheckFormModal({
                         </Select>
                     </Field>
                 </div>
-                <Field label="Target" hint={hints[draft.type]}>
+                <Field label="Target" hint={hints[draft.type]} required>
                     <Input
                         value={draft.target}
                         onChange={(e) => setDraft({ ...draft, target: e.target.value })}

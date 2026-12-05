@@ -49,7 +49,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                     ) : null}
 
                     <form onSubmit={submit} className="mt-4 space-y-3.5">
-                        <Field label="Username">
+                        <Field label="Username" required>
                             <Input
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
@@ -58,7 +58,7 @@ export function Login({ setupRequired, onDone }: { setupRequired: boolean; onDon
                                 required
                             />
                         </Field>
-                        <Field label="Password">
+                        <Field label="Password" required>
                             <Input
                                 type="password"
                                 value={password}
