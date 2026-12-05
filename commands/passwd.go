@@ -1,9 +1,12 @@
 package commands
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"strings"
 
 	"go.laravel.com/console"
 	"go.laravel.com/db"
@@ -33,16 +36,14 @@ func (p *Passwd) Run(ctx context.Context, c *console.Console) error {
 		username = c.Args[0]
 	}
 
-	password, err := c.Secret(ctx, "Password for "+username,
-		console.Validate(func(answer string) error {
-			if len(answer) < 8 {
-				return errors.New("password too short (8+ chars)")
-			}
-			return nil
-		}),
-	)
+	password, err := readPassword(ctx, c, username)
 	if err != nil {
 		return err
+	}
+	if len(password) < 8 {
+		c.Error("password too short (8+ chars)")
+
+		return console.Exit(2)
 	}
 
 	hashed, err := hash.Make(ctx, password)
@@ -71,4 +72,19 @@ func (p *Passwd) Run(ctx context.Context, c *console.Console) error {
 	c.Successf("password set for %s", username)
 
 	return nil
+}
+
+// readPassword uses the hidden console prompt on a terminal and falls back
+// to one stdin line when piped, which is how fleet-hub was provisioned...
+func readPassword(ctx context.Context, c *console.Console, username string) (string, error) {
+	if c.Input != nil {
+		return c.Secret(ctx, "Password for "+username)
+	}
+
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil && line == "" {
+		return "", err
+	}
+
+	return strings.TrimRight(line, "\r\n"), nil
 }
