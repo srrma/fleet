@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -163,6 +164,24 @@ func (e *Engine) syncServices(ctx context.Context, host *models.Host, snap colle
 				"manager": row.Manager,
 				"state":   row.State,
 			})
+
+			if entry.state == "failed" && beforeState != "failed" {
+				cause := entry.sub
+				if cause == "" {
+					cause = "failed"
+				}
+				if _, err := e.openIncident(ctx, incidentInput{
+					serviceID: &row.ID,
+					kind:      "service",
+					cause:     fmt.Sprintf("%s entered %s", entry.name, cause),
+				}); err != nil {
+					return err
+				}
+			} else if beforeState == "failed" && (entry.state == "running" || entry.state == "stopped") {
+				if _, err := e.resolveIncidents(ctx, nil, &row.ID); err != nil {
+					return err
+				}
+			}
 		}
 	}
 
