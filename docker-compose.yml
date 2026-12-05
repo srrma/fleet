@@ -1,0 +1,22 @@
+services:
+  fleet:
+    build: .
+    container_name: fleet
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      # Leave empty to let the container generate a key on first boot
+      # (stored in the container's .env; regenerating on recreate logs
+      # everyone out), or set a stable key: ./fleet key:generate --show
+      APP_KEY: ${APP_KEY:-}
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8090"
+      DATABASE_URL: sqlite:///data/fleet.db
+      SSH_KEY: /keys/id_ed25519
+      SAMPLE_MS: "10000"
+      CHECK_TICK_MS: "5000"
+      RETENTION_DAYS: "14"
+    volumes:
+      - ./data:/data
+      - ${HOME}/.ssh/id_ed25519:/keys/id_ed25519:ro
