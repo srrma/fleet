@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -31,6 +32,20 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{Username: "username"})
+
+			// The API group is stateless by default, so give it the web
+			// group's session starter (which carries the configured
+			// session store) so cookie login works on JSON routes...
+			for _, mw := range m.Web {
+				if start, ok := mw.(middleware.StartSession); ok {
+					m.API.Append(
+						middleware.EncryptCookies{},
+						start,
+						auth.Session[models.User]{Username: "username"},
+					)
+					break
+				}
+			}
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
