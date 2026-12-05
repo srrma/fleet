@@ -28,30 +28,36 @@ type cpuCounters struct {
 // due checks. A single Tick calls RunDue every second and the engine itself
 // decides what is due from its settings.
 type Engine struct {
-	pool           *collector.Pool
-	hub            *events.Hub
-	sampleInterval time.Duration
-	checkTick      time.Duration
-	retentionDays  int
-	collecting     atomic.Bool
-	checking       atomic.Bool
-	mu             sync.Mutex
-	prevCPU        map[int64]cpuCounters
-	failStreak     map[int64]int
-	lastCollect    time.Time
-	lastCheck      time.Time
-	lastPrune      time.Time
+	pool            *collector.Pool
+	hub             *events.Hub
+	sampleInterval  time.Duration
+	checkTick       time.Duration
+	retentionDays   int
+	dashboardURL    string
+	collecting      atomic.Bool
+	checking        atomic.Bool
+	mu              sync.Mutex
+	prevCPU         map[int64]cpuCounters
+	failStreak      map[int64]int
+	lastDownAlert   map[string]int64
+	suppressedAlert map[string]bool
+	lastCollect     time.Time
+	lastCheck       time.Time
+	lastPrune       time.Time
 }
 
-func New(pool *collector.Pool, hub *events.Hub, sampleInterval, checkTick time.Duration, retentionDays int) *Engine {
+func New(pool *collector.Pool, hub *events.Hub, sampleInterval, checkTick time.Duration, retentionDays int, dashboardURL string) *Engine {
 	return &Engine{
-		pool:           pool,
-		hub:            hub,
-		sampleInterval: sampleInterval,
-		checkTick:      checkTick,
-		retentionDays:  retentionDays,
-		prevCPU:        map[int64]cpuCounters{},
-		failStreak:     map[int64]int{},
+		pool:            pool,
+		hub:             hub,
+		sampleInterval:  sampleInterval,
+		checkTick:       checkTick,
+		retentionDays:   retentionDays,
+		dashboardURL:    dashboardURL,
+		prevCPU:         map[int64]cpuCounters{},
+		failStreak:      map[int64]int{},
+		lastDownAlert:   map[string]int64{},
+		suppressedAlert: map[string]bool{},
 	}
 }
 
@@ -166,6 +172,8 @@ func (e *Engine) CollectHost(ctx context.Context, host models.Host) {
 		"sample": sample,
 		"ts":     snap.TS,
 	})
+
+	e.evaluateThresholds(ctx, &host, sample)
 }
 
 func (e *Engine) recordError(ctx context.Context, host models.Host, err error) {
@@ -232,7 +240,7 @@ func (e *Engine) Prune(ctx context.Context) error {
 	}
 	cutoff := date.Now(ctx).AddDate(0, 0, -days).Unix()
 
-	for _, table := range []string{"host_samples", "service_samples", "check_samples"} {
+	for _, table := range []string{"host_samples", "service_samples", "check_samples", "alert_events"} {
 		if _, err := db.Table(table).WhereLt("ts", cutoff).Delete(ctx); err != nil {
 			return err
 		}

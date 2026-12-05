@@ -11,7 +11,7 @@ type Host struct {
 	KeyPath   *string    `json:"key_path"`
 	Tags      string     `json:"tags" db:",default"`
 	Notes     string     `json:"notes" db:",default"`
-	Enabled   bool       `json:"enabled" db:",default"`
+	Enabled   bool       `json:"enabled"`
 	OS        *string    `json:"os"`
 	Kernel    *string    `json:"kernel"`
 	Virt      *string    `json:"virt"`
