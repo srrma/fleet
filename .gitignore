@@ -11,3 +11,5 @@
 /storage/database.sqlite-journal
 /storage/database.sqlite-wal
 /storage/database.sqlite-shm
+
+.DS_Store
