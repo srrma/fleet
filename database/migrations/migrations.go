@@ -14,4 +14,7 @@ var All = []db.Migration{
 	{Name: "2026_12_05_115652_create_checks_table", Run: createChecksTable},
 	{Name: "2026_12_05_115708_create_check_samples_table", Run: createCheckSamplesTable},
 	{Name: "2026_12_05_115717_create_incidents_table", Run: createIncidentsTable},
+	{Name: "2026_12_05_120652_create_alert_channels_table", Run: createAlertChannelsTable},
+	{Name: "2026_12_05_120659_create_alert_rules_table", Run: createAlertRulesTable},
+	{Name: "2026_12_05_120705_create_alert_events_table", Run: createAlertEventsTable},
 }
