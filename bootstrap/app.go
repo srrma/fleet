@@ -1,6 +1,9 @@
 package bootstrap
 
 import (
+	"context"
+	"time"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -65,6 +68,19 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
+
+		// One engine tick per second; the engine decides from its settings
+		// when collection (and later checks/prune) is actually due...
+		Ticks: []laravel.Tick{
+			{
+				Name:          "engine",
+				Every:         time.Second,
+				Immediately:   true,
+				When:          func(host laravel.Host) bool { return host.IsServer() },
+				Run:           func(ctx context.Context) error { return services.From(ctx).Engine.RunDue(ctx) },
+				RunOnShutdown: false,
+			},
+		},
 	}
 }
 

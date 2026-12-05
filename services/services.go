@@ -10,14 +10,18 @@ import (
 	"go.laravel.com/config"
 
 	"app/collector"
+	"app/engine"
+	"app/events"
 )
 
 // Version is the fleet application version, reported by /api/health.
 const Version = "0.1.0"
 
 type Services struct {
-	Fleet FleetSettings
-	SSH   *collector.Pool
+	Fleet  FleetSettings
+	SSH    *collector.Pool
+	Events *events.Hub
+	Engine *engine.Engine
 }
 
 // FleetSettings holds fleet-hub's deployment settings that have no framework
@@ -41,9 +45,14 @@ func New(env *config.Env, app *laravel.App) Services {
 		DashboardURL:   env.String("DASHBOARD_URL", "https://home.usrarama.eu.org/"),
 	}
 
+	hub := events.NewHub()
+	pool := collector.NewPool(fleet.SSHKey)
+
 	return Services{
-		Fleet: fleet,
-		SSH:   collector.NewPool(fleet.SSHKey),
+		Fleet:  fleet,
+		SSH:    pool,
+		Events: hub,
+		Engine: engine.New(pool, hub, fleet.SampleInterval, fleet.CheckTick, fleet.RetentionDays),
 	}
 }
 
