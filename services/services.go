@@ -8,6 +8,8 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+
+	"app/collector"
 )
 
 // Version is the fleet application version, reported by /api/health.
@@ -15,6 +17,7 @@ const Version = "0.1.0"
 
 type Services struct {
 	Fleet FleetSettings
+	SSH   *collector.Pool
 }
 
 // FleetSettings holds fleet-hub's deployment settings that have no framework
@@ -30,14 +33,17 @@ type FleetSettings struct {
 
 func New(env *config.Env, app *laravel.App) Services {
 	home, _ := os.UserHomeDir()
+	fleet := FleetSettings{
+		SSHKey:         env.String("SSH_KEY", filepath.Join(home, ".ssh", "id_ed25519")),
+		SampleInterval: time.Duration(env.Int("SAMPLE_MS", 10_000)) * time.Millisecond,
+		CheckTick:      time.Duration(env.Int("CHECK_TICK_MS", 5_000)) * time.Millisecond,
+		RetentionDays:  env.Int("RETENTION_DAYS", 14),
+		DashboardURL:   env.String("DASHBOARD_URL", "https://home.usrarama.eu.org/"),
+	}
+
 	return Services{
-		Fleet: FleetSettings{
-			SSHKey:         env.String("SSH_KEY", filepath.Join(home, ".ssh", "id_ed25519")),
-			SampleInterval: time.Duration(env.Int("SAMPLE_MS", 10_000)) * time.Millisecond,
-			CheckTick:      time.Duration(env.Int("CHECK_TICK_MS", 5_000)) * time.Millisecond,
-			RetentionDays:  env.Int("RETENTION_DAYS", 14),
-			DashboardURL:   env.String("DASHBOARD_URL", "https://home.usrarama.eu.org/"),
-		},
+		Fleet: fleet,
+		SSH:   collector.NewPool(fleet.SSHKey),
 	}
 }
 
