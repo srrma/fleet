@@ -23,10 +23,15 @@ type response struct {
 }
 
 func Show(r *web.Request) *web.Response {
+	collecting, checking := false, false
+	if svc := services.From(r); svc.Engine != nil {
+		collecting, checking = svc.Engine.Status()
+	}
+
 	return web.JSON(response{
 		OK:      true,
 		Version: services.Version,
 		Uptime:  int64(time.Since(startedAt).Seconds()),
-		Engine:  engineStatus{},
+		Engine:  engineStatus{Collecting: collecting, Checking: checking},
 	})
 }
