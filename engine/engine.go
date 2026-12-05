@@ -234,10 +234,7 @@ func (e *Engine) computeSample(hostID int64, snap collector.Snapshot) models.Hos
 
 // Prune deletes samples older than the configured retention.
 func (e *Engine) Prune(ctx context.Context) error {
-	days := e.retentionDays
-	if days < 1 {
-		days = 14
-	}
+	days := models.RetentionDays(ctx, e.retentionDays)
 	cutoff := date.Now(ctx).AddDate(0, 0, -days).Unix()
 
 	for _, table := range []string{"host_samples", "service_samples", "check_samples", "alert_events"} {

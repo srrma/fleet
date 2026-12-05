@@ -24,3 +24,11 @@ type User struct {
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
 }
+
+func CurrentUsername(ctx context.Context) string {
+	if user := CurrentUser(ctx); user != nil {
+		return user.Username
+	}
+
+	return ""
+}
