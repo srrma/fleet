@@ -52,7 +52,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Fleet:  fleet,
 		SSH:    pool,
 		Events: hub,
-		Engine: engine.New(pool, hub, fleet.SampleInterval, fleet.CheckTick, fleet.RetentionDays),
+		Engine: engine.New(pool, hub, fleet.SampleInterval, fleet.CheckTick, fleet.RetentionDays, fleet.DashboardURL),
 	}
 }
 

@@ -13,7 +13,7 @@ type Check struct {
 	ExpectBody    string     `json:"expect_body" db:",default"`
 	IntervalS     int64      `json:"interval_s" db:",default"`
 	TimeoutS      int64      `json:"timeout_s" db:",default"`
-	Enabled       bool       `json:"enabled" db:",default"`
+	Enabled       bool       `json:"enabled"`
 	Grp           string     `json:"grp" db:",default"`
 	LastRunAt     *time.Time `json:"last_run_at"`
 	LastOK        *bool      `json:"last_ok"`

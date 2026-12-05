@@ -9,7 +9,7 @@ import (
 )
 
 func TestComputeSampleCPUFromCounterDelta(t *testing.T) {
-	e := New(nil, events.NewHub(), time.Second, time.Second, 14)
+	e := New(nil, events.NewHub(), time.Second, time.Second, 14, "")
 	base := collector.Snapshot{
 		TS: 100,
 		Meta: map[string]string{
