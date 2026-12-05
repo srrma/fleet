@@ -17,8 +17,8 @@ import (
 )
 
 type SendResult struct {
-	OK    bool
-	Error string
+	OK    bool   `json:"ok"`
+	Error string `json:"error,omitempty"`
 }
 
 // Send delivers one alert to one channel. Channel kinds and payload shapes
