@@ -1,0 +1,591 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, BellRing, Check, Gauge, Loader2, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { api, ApiError } from '@/lib/api';
+import { PageHeader } from '@/components/layout';
+import {
+    Badge,
+    Button,
+    Card,
+    DropdownMenu,
+    DropdownMenuTrigger,
+    Empty,
+    Field,
+    Input,
+    MenuContent,
+    MenuItem,
+    MenuSeparator,
+    Modal,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    Switch,
+} from '@/components/ui';
+import { ago } from '@/lib/format';
+
+type Channel = { id: number; name: string; kind: string; config: string; enabled: number };
+type Rule = {
+    id: number;
+    name: string;
+    metric: string;
+    op: string;
+    threshold: number;
+    channel_ids: string;
+    cooldown_s: number;
+    enabled: number;
+};
+type AlertEvent = {
+    id: number;
+    rule_id: number | null;
+    subject: string;
+    message: string;
+    ts: number;
+    ok: boolean;
+    error: string | null;
+};
+
+function urlOf(config: string): string {
+    try {
+        return String((JSON.parse(config) as { url?: string }).url ?? '');
+    } catch {
+        return '';
+    }
+}
+
+function chatIdOf(config: string): string {
+    try {
+        return String((JSON.parse(config) as { chat_id?: string }).chat_id ?? '');
+    } catch {
+        return '';
+    }
+}
+
+export function AlertsPage() {
+    const queryClient = useQueryClient();
+    const [channelOpen, setChannelOpen] = useState(false);
+    const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
+    const [ruleOpen, setRuleOpen] = useState(false);
+    const [deletingChannel, setDeletingChannel] = useState<Channel | null>(null);
+    const [testing, setTesting] = useState<number | null>(null);
+
+    const { data: channelsData } = useQuery({
+        queryKey: ['channels'],
+        queryFn: () => api.get<{ channels: Channel[] }>('/api/alerts/channels'),
+    });
+    const { data: rulesData } = useQuery({
+        queryKey: ['rules'],
+        queryFn: () => api.get<{ rules: Rule[] }>('/api/alerts/rules'),
+    });
+    const { data: eventsData } = useQuery({
+        queryKey: ['alert-events'],
+        queryFn: () => api.get<{ events: AlertEvent[] }>('/api/alerts/events?limit=25'),
+    });
+
+    const refresh = () => {
+        void queryClient.invalidateQueries({ queryKey: ['channels'] });
+        void queryClient.invalidateQueries({ queryKey: ['rules'] });
+        void queryClient.invalidateQueries({ queryKey: ['alert-events'] });
+    };
+
+    const test = async (channel: Channel) => {
+        setTesting(channel.id);
+        const id = toast.loading(`Sending test to ${channel.name}…`);
+        try {
+            const result = await api.post<{ ok: boolean; error?: string }>(`/api/alerts/channels/${channel.id}/test`);
+            if (result.ok) toast.success('Test delivered', { id });
+            else toast.error(result.error ?? 'Delivery failed', { id });
+            refresh();
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Delivery failed', { id });
+        } finally {
+            setTesting(null);
+        }
+    };
+
+    const removeChannel = async () => {
+        if (!deletingChannel) return;
+        try {
+            await api.del(`/api/alerts/channels/${deletingChannel.id}`);
+            toast.success('Channel removed');
+            setDeletingChannel(null);
+            refresh();
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+        }
+    };
+
+    const toggleRule = async (rule: Rule, enabled: boolean) => {
+        try {
+            await api.patch(`/api/alerts/rules/${rule.id}`, { enabled });
+            refresh();
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Update failed');
+        }
+    };
+
+    const deleteRule = async (rule: Rule) => {
+        try {
+            await api.del(`/api/alerts/rules/${rule.id}`);
+            toast.success('Rule removed');
+            refresh();
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'Could not remove');
+        }
+    };
+
+    const channels = channelsData?.channels ?? [];
+    const rules = rulesData?.rules ?? [];
+    const events = eventsData?.events ?? [];
+
+    return (
+        <div>
+            <PageHeader
+                title="Alerts"
+
+                actions={
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                            setEditingChannel(null);
+                            setChannelOpen(true);
+                        }}
+                    >
+                        <Plus className="size-3.5" /> Add channel
+                    </Button>
+                }
+            />
+
+            <div className="mb-2.5 flex items-end justify-between">
+                <div>
+                    <h2 className="text-[13px] font-semibold">Channels</h2>
+                </div>
+            </div>
+
+            {channels.length === 0 ? (
+                <Card>
+                    <Empty
+                        icon={<Bell />}
+                        title="No alert channels"
+                        body="Incidents stay in Fleet until a channel is added."
+                        action={
+                            <Button variant="primary" size="sm" onClick={() => setChannelOpen(true)}>
+                                <Plus className="size-3.5" /> Add channel
+                            </Button>
+                        }
+                    />
+                </Card>
+            ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {channels.map((channel) => (
+                        <Card key={channel.id} className="p-3.5">
+                            <div className="flex items-start gap-2">
+                                <span className="grid size-7 place-items-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
+                                    <BellRing className="size-3.5" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="truncate text-[12px] font-medium">{channel.name}</span>
+                                        <Badge tone="outline">{channel.kind}</Badge>
+                                    </div>
+                                    <div className="mt-0.5 truncate font-mono text-[9.5px] text-muted-foreground">
+                                        {urlOf(channel.config)}
+                                    </div>
+                                </div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" aria-label={`Actions for ${channel.name}`}>
+                                            <MoreHorizontal className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <MenuContent>
+                                        <MenuItem onSelect={() => test(channel)}>
+                                            <Send /> Send test
+                                        </MenuItem>
+                                        <MenuItem
+                                            onSelect={() => {
+                                                setEditingChannel(channel);
+                                                setChannelOpen(true);
+                                            }}
+                                        >
+                                            <Pencil /> Edit
+                                        </MenuItem>
+                                        <MenuSeparator />
+                                        <MenuItem danger onSelect={() => setDeletingChannel(channel)}>
+                                            <Trash2 /> Delete
+                                        </MenuItem>
+                                    </MenuContent>
+                                </DropdownMenu>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between">
+                                <Badge tone={channel.enabled ? 'up' : 'idle'}>
+                                    {channel.enabled ? 'enabled' : 'disabled'}
+                                </Badge>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => test(channel)}
+                                    disabled={testing === channel.id}
+                                >
+                                    {testing === channel.id ? (
+                                        <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                        <Send className="size-3.5" />
+                                    )}
+                                    Test
+                                </Button>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            <div className="mb-2.5 mt-6 flex items-end justify-between">
+                <div>
+                    <h2 className="text-[13px] font-semibold">Threshold rules</h2>
+                </div>
+                <Button size="sm" onClick={() => setRuleOpen(true)}>
+                    <Plus className="size-3.5" /> Add rule
+                </Button>
+            </div>
+
+            <Card className="overflow-hidden">
+                {rules.length === 0 ? (
+                    <Empty icon={<Gauge />} title="No threshold rules" body="Set a limit for CPU, memory or disk." />
+                ) : (
+                    <div className="min-w-[620px] overflow-x-auto">
+                        <div className="grid grid-cols-[minmax(180px,1.4fr)_90px_140px_100px_60px_36px] gap-3 border-b border-border bg-muted/25 px-4 py-1.5 text-[11px] font-medium text-muted-foreground">
+                            <span>Rule</span>
+                            <span>Metric</span>
+                            <span>Condition</span>
+                            <span>Cooldown</span>
+                            <span>On</span>
+                            <span />
+                        </div>
+                        {rules.map((rule) => (
+                            <div
+                                key={rule.id}
+                                className="grid grid-cols-[minmax(180px,1.4fr)_90px_140px_100px_60px_36px] items-center gap-3 border-b border-border/60 px-4 py-2 last:border-0"
+                            >
+                                <span className="truncate text-[12px]">{rule.name}</span>
+                                <span className="font-mono text-[10.5px] text-muted-foreground">{rule.metric}</span>
+                                <span className="tabular text-[11.5px]">
+                                    {rule.op} {rule.threshold}%
+                                </span>
+                                <span className="text-[10.5px] text-muted-foreground">
+                                    {Math.round(rule.cooldown_s / 60)} min
+                                </span>
+                                <Switch
+                                    checked={!!rule.enabled}
+                                    onCheckedChange={(v) => toggleRule(rule, v)}
+                                    aria-label={`Enable ${rule.name}`}
+                                />
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" aria-label={`Actions for ${rule.name}`}>
+                                            <MoreHorizontal className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <MenuContent>
+                                        <MenuItem danger onSelect={() => deleteRule(rule)}>
+                                            <Trash2 /> Delete rule
+                                        </MenuItem>
+                                    </MenuContent>
+                                </DropdownMenu>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </Card>
+
+            <div className="mb-2.5 mt-6 flex items-end justify-between">
+                <div>
+                    <h2 className="text-[12px] font-semibold">Delivery log</h2>
+                </div>
+            </div>
+            <Card className="overflow-hidden">
+                {events.length === 0 ? (
+                    <div className="px-4 py-4 text-[11.5px] text-muted-foreground">Nothing sent yet.</div>
+                ) : (
+                    events.map((event) => (
+                        <div
+                            key={event.id}
+                            className="flex items-center gap-3 border-b border-border/60 px-4 py-2 text-[11px] last:border-0"
+                        >
+                            <span className={event.ok ? 'text-accent' : 'text-danger'}>
+                                {event.ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{event.message}</span>
+                            <span className="hidden text-[10px] text-muted-foreground sm:inline">{event.subject}</span>
+                            <span className="text-[10px] text-muted-foreground">{ago(event.ts)}</span>
+                        </div>
+                    ))
+                )}
+            </Card>
+
+            {channelOpen ? (
+                <ChannelModal
+                    channel={editingChannel}
+                    onClose={() => setChannelOpen(false)}
+                    onSaved={() => {
+                        setChannelOpen(false);
+                        refresh();
+                    }}
+                />
+            ) : null}
+
+            {ruleOpen ? (
+                <RuleModal
+                    onClose={() => setRuleOpen(false)}
+                    onSaved={() => {
+                        setRuleOpen(false);
+                        refresh();
+                    }}
+                />
+            ) : null}
+
+            <Modal
+                open={!!deletingChannel}
+                onOpenChange={(open) => !open && setDeletingChannel(null)}
+                title={`Remove ${deletingChannel?.name ?? 'channel'}?`}
+                description="Incidents stop being delivered here."
+                footer={
+                    <>
+                        <Button onClick={() => setDeletingChannel(null)}>Cancel</Button>
+                        <Button variant="danger" onClick={removeChannel}>
+                            <Trash2 /> Remove
+                        </Button>
+                    </>
+                }
+            >
+                <p className="text-[12px] text-muted-foreground">The delivery log keeps its history.</p>
+            </Modal>
+        </div>
+    );
+}
+
+function ChannelModal({
+    channel,
+    onClose,
+    onSaved,
+}: {
+    channel: Channel | null;
+    onClose: () => void;
+    onSaved: () => void;
+}) {
+    const [name, setName] = useState(channel?.name ?? '');
+    const [kind, setKind] = useState(channel?.kind ?? 'discord');
+    const [url, setUrl] = useState(channel ? urlOf(channel.config) : '');
+    const [chatId, setChatId] = useState(channel ? chatIdOf(channel.config) : '');
+    const [enabled, setEnabled] = useState(channel ? !!channel.enabled : true);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const hints: Record<string, string> = {
+        discord: 'Discord webhook URL (Server settings → Integrations).',
+        ntfy: 'Topic URL, e.g. https://ntfy.sh/fleet-alerts.',
+        slack: 'Slack incoming webhook URL.',
+        telegram: 'Bot API URL, e.g. https://api.telegram.org/bot<token>/sendMessage (create a bot via @BotFather).',
+        webhook: 'HTTPS endpoint that accepts a JSON POST.',
+    };
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            const payload = { name, kind, config: kind === 'telegram' ? { url, chat_id: chatId } : { url }, enabled };
+            if (channel) await api.patch(`/api/alerts/channels/${channel.id}`, payload);
+            else await api.post('/api/alerts/channels', payload);
+            toast.success(channel ? 'Channel updated' : 'Channel added');
+            onSaved();
+        } catch (err) {
+            setError(err instanceof ApiError ? err.message : 'Could not save channel');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Modal
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title={channel ? 'Edit channel' : 'Add alert channel'}
+            footer={
+                <>
+                    <Button onClick={onClose}>Cancel</Button>
+                    <Button variant="primary" form="channel-form" type="submit" disabled={busy}>
+                        {busy ? <Loader2 className="size-4 animate-spin" /> : null} Save
+                    </Button>
+                </>
+            }
+        >
+            <form id="channel-form" onSubmit={submit} className="grid gap-3.5">
+                <div className="grid grid-cols-[1fr_130px] gap-3">
+                    <Field label="Name">
+                        <Input
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Ops Discord"
+                            required
+                        />
+                    </Field>
+                    <Field label="Kind">
+                        <Select value={kind} onValueChange={setKind}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {['discord', 'ntfy', 'slack', 'telegram', 'webhook'].map((k) => (
+                                    <SelectItem key={k} value={k}>
+                                        {k}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                </div>
+                <Field label={kind === 'ntfy' ? 'Topic URL' : 'Webhook URL'} hint={hints[kind]}>
+                    <Input
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        placeholder="https://…"
+                        required
+                        type="url"
+                    />
+                </Field>
+                {kind === 'telegram' ? (
+                    <Field label="Chat ID" hint="Your numeric Telegram chat ID (ask @userinfobot).">
+                        <Input
+                            value={chatId}
+                            onChange={(e) => setChatId(e.target.value)}
+                            placeholder="123456789"
+                            required
+                        />
+                    </Field>
+                ) : null}
+                <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+                    <div>
+                        <div className="text-[12px] font-medium">Enabled</div>
+                        <div className="text-[10.5px] text-muted-foreground">Disabled channels keep their config.</div>
+                    </div>
+                    <Switch checked={enabled} onCheckedChange={setEnabled} />
+                </div>
+                {error ? (
+                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                        {error}
+                    </p>
+                ) : null}
+            </form>
+        </Modal>
+    );
+}
+
+function RuleModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+    const [name, setName] = useState('');
+    const [metric, setMetric] = useState('cpu_pct');
+    const [op, setOp] = useState('>');
+    const [threshold, setThreshold] = useState(90);
+    const [cooldown, setCooldown] = useState(300);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            await api.post('/api/alerts/rules', {
+                name,
+                metric,
+                op,
+                threshold,
+                cooldown_s: cooldown,
+                channel_ids: '',
+                enabled: true,
+            });
+            toast.success('Rule added');
+            onSaved();
+        } catch (err) {
+            setError(err instanceof ApiError ? err.message : 'Could not save rule');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Modal
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title="New threshold rule"
+            footer={
+                <>
+                    <Button onClick={onClose}>Cancel</Button>
+                    <Button variant="primary" form="rule-form" type="submit" disabled={busy}>
+                        {busy ? <Loader2 className="size-4 animate-spin" /> : null} Add rule
+                    </Button>
+                </>
+            }
+        >
+            <form id="rule-form" onSubmit={submit} className="grid gap-3.5">
+                <Field label="Name">
+                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CPU pressure" required />
+                </Field>
+                <div className="grid grid-cols-[1fr_70px_90px] gap-2">
+                    <Field label="Metric">
+                        <Select value={metric} onValueChange={setMetric}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="cpu_pct">CPU %</SelectItem>
+                                <SelectItem value="mem_pct">Memory %</SelectItem>
+                                <SelectItem value="disk_pct">Disk %</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field label="Comparison">
+                        <Select value={op} onValueChange={setOp}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {['>', '<', '=='].map((o) => (
+                                    <SelectItem key={o} value={o}>
+                                        {o}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field label="Value">
+                        <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={threshold}
+                            onChange={(e) => setThreshold(Number(e.target.value))}
+                        />
+                    </Field>
+                </div>
+                <Field label="Cooldown (minutes)" hint="Minimum gap between notifications for the same host.">
+                    <Input
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={Math.round(cooldown / 60)}
+                        onChange={(e) => setCooldown(Number(e.target.value) * 60)}
+                    />
+                </Field>
+                {error ? (
+                    <p className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+                        {error}
+                    </p>
+                ) : null}
+            </form>
+        </Modal>
+    );
+}

@@ -9,9 +9,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
-	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
-	"go.laravel.com/web"
 
 	"app/commands"
 	"app/database/migrations"
@@ -49,11 +47,6 @@ func Options() laravel.Options {
 					break
 				}
 			}
-
-			m.Web.Append(inertia.Middleware{
-				Share:     share,
-				ErrorPage: "Error",
-			})
 		},
 		Views: resources.Views,
 
@@ -82,11 +75,4 @@ func Options() laravel.Options {
 			},
 		},
 	}
-}
-
-func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
 }

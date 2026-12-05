@@ -1,6 +1,6 @@
 # Laravel for Go Application
 
-This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Go application: a JSON API (`routes/api.go`, cookie session auth, SSE live events) plus a React + TypeScript + Tailwind single-page app (`resources/js/`) served as one shell from `handlers/spa`. There is no Inertia here by design — the API contract is fleet-hub's.
 
 ## Project Layout
 
@@ -13,7 +13,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
-- `resources/js/pages/` — Inertia React page components.
+- `collector/`, `checks/`, `alerts/`, `engine/`, `actions/` — Fleet domain logic (SSH collection, monitor runners, alert dispatch, background engine, shared actions).
+- `resources/js/pages/` — React SPA page components (react-router, API via `resources/js/lib/api.ts`).
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 
 ## Commands
@@ -24,7 +25,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Format Go: `gofmt -w .`
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Build frontend assets: `npm run build`
 
 ## Conventions
 

@@ -7,13 +7,17 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/welcome"
+	"app/handlers/spa"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", spa.Show)
 
-	route.Fallback(func(*web.Request) *web.Response {
-		return web.Abort(http.StatusNotFound)
+	route.Fallback(func(r *web.Request) *web.Response {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			return web.Abort(http.StatusNotFound)
+		}
+
+		return spa.Show(r)
 	})
 }
